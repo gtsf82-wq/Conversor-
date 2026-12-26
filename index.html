@@ -66,7 +66,10 @@ main{padding-block:20px calc(40px + env(safe-area-inset-bottom,0px))}
 label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 .row{display:flex;gap:8px}
 input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:0 14px}
-#val{font-size:24px;font-weight:600}
+.fld{display:flex;align-items:center;flex:1;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box)}
+.fld input{flex:1;height:50px;border:0;background:none;outline:0;font-size:24px;font-weight:600}
+.fld span{flex:none;padding-right:14px;color:var(--soft);font-size:18px;font-weight:600}
+.fld:focus-within{outline:3px solid var(--blue);outline-offset:2px}
 #neg{flex:none;width:56px;border:1px solid var(--line);border-radius:12px;background:var(--box);font-size:20px}
 .units{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:8px;align-items:end;margin-top:14px}
 #swap{height:52px;border:0;border-radius:12px;background:none;color:var(--blue);display:grid;place-items:center}
@@ -85,12 +88,12 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 </section>
 <section id="iva" hidden>
 <div id="im" role="group" aria-label="Cálculo do IVA"><button id="im1" type="button" data-m="add">Somar IVA</button><button id="im2" type="button" data-m="sub">Retirar IVA</button></div>
-<label for="iv" class="gap" id="ivl"></label><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+<label for="iv" class="gap" id="ivl"></label><div class="fld"><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="ivs"><span id="ivs">€</span></div>
 <div class="fin"><h2>Resumo</h2><p><span id="l1"></span><b id="i1"></b></p><p><span id="l2"></span><b id="i2"></b></p><p><span id="l3"></span><b id="i3"></b></p></div>
 <div class="fin" id="inc" hidden><h2>Se o valor já inclui IVA</h2><p><span>Preço sem IVA</span><b id="n1"></b></p><p><span>IVA incluído</span><b id="n2"></b></p></div>
 </section>
 <label class="val" for="val">Valor</label>
-<div class="row conv"><input id="val" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
+<div class="row conv"><div class="fld"><input id="val" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="sym"><span id="sym"></span></div><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
 <p id="msg" role="alert" hidden></p>
 <div class="units conv">
 <div><label for="from">De</label><select id="from"></select></div>
@@ -182,6 +185,12 @@ const conv=(x,a,b)=>{
   if(S.cat==='moeda'){const o=S.own;if(o[a+b])return x*o[a+b];if(o[b+a])return x/o[b+a]}
   return base(x,a,b)};
 const nf=o=>new Intl.NumberFormat('pt-PT',{useGrouping:'always',...o});
+// Fora de edição, os campos mostram o valor formatado; ao tocar, volta o que foi escrito.
+const paint=(id,raw,money)=>{
+  const e=$(id),n=parse(raw);
+  if(document.activeElement!==e)e.value=isNaN(n)?raw:nf({minimumFractionDigits:money?2:0,maximumFractionDigits:12}).format(n)};
+const edit=(id,raw)=>{$(id).value=raw;$(id).select()};
+const symbol=c=>{try{return new Intl.NumberFormat('pt-PT',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value}catch{return c}};
 const sup=n=>String(n).replace(/./g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
 const fmt=(n,money)=>{
   if(!isFinite(n))return'—';
@@ -250,6 +259,7 @@ const show=(eq,res,rate)=>{
   $('res').style.setProperty('--fs',Math.min(14,150/res.length)+'vw');};
 function drawPct(){
   const q=P.find(x=>x[0]===S.pc.m)||P[0],[m,,la,lb,calc,txt,extra,isPct]=q,a=parse(S.pc.a),b=parse(S.pc.b);
+  paint('pa',S.pc.a);paint('pb',S.pc.b);
   $('pm').value=m;$('pal').textContent=la;$('pbl').textContent=lb;
   let err='';
   if((S.pc.a.trim()&&isNaN(a))||(S.pc.b.trim()&&isNaN(b)))err='Escreve só números, por exemplo 12,5.';
@@ -268,6 +278,7 @@ function drawIva(){
   const x=parse(S.iv.v),add=S.iv.m!=='sub',bad=S.iv.v.trim()&&isNaN(x),ok=!isNaN(x);
   const r2=n=>Math.round((n+Math.sign(n)*1e-9)*100)/100,e=n=>nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const v=ok?r2(x):0,tax=r2(v*IVA/100),end=r2(add?v+tax:v-tax),net=r2(v*100/(100+IVA));
+  paint('iv',S.iv.v,true);
   $('im1').setAttribute('aria-pressed',add);$('im2').setAttribute('aria-pressed',!add);$('ivl').textContent=add?'Valor sem IVA':'Valor';
   (add?['Valor sem IVA','IVA (23%)','Valor com IVA']:['Valor inicial','23% do valor','Valor menos 23%']).forEach((t,i)=>$('l'+(i+1)).textContent=t);
   $('inc').hidden=add||!ok;$('n1').textContent=e(net);$('n2').textContent=e(r2(v-net));
@@ -276,10 +287,12 @@ function drawIva(){
   [v,tax,end].forEach((n,i)=>$('i'+(i+1)).textContent=ok?e(n):'—');
   save()}
 
+const ownVal=()=>{$('own').value=String(+conv(1,...pair()).toPrecision(6)).replace('.',',')};
 function draw(keepOwn){
   if(S.cat==='pct')return drawPct();
   if(S.cat==='iva')return drawIva();
   const c=cat(),[a,b]=pair(),A=unit(a),B=unit(b),m=c.id==='moeda',x=parse(S.val);
+  paint('val',S.val,m);$('sym').textContent=m?symbol(a):A[2];
   let err='';
   if(S.val.trim()&&isNaN(x))err='Escreve só números, por exemplo 12,5.';
   else if(c.id==='temp'&&A&&base(x,a,'K')<-1e-9)err='Esse valor está abaixo do zero absoluto.';
@@ -294,7 +307,7 @@ function draw(keepOwn){
   if(m){
     $('ownl').textContent=`Usar outra taxa: 1 ${a} em ${b}`;
     $('own').disabled=a===b;
-    if(!keepOwn)$('own').value=String(+conv(1,a,b).toPrecision(6)).replace('.',',');
+    if(!keepOwn)ownVal();
     $('reset').hidden=!(S.own[a+b]||S.own[b+a])}
   $('allh').textContent=ok?`${fmt(x,m)} ${A[2]} noutras unidades`:'Outras unidades';
   const row=u=>`<button type="button" data-u="${u[0]}"><span>${u[1]}</span><b>${ok?fmt(conv(x,a,u[0]),m):'—'} ${u[2]}</b></button>`,rest=c.u.filter(u=>u[0]!==a&&u[0]!==b);
@@ -310,15 +323,18 @@ $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('iv').oninput=e=>{S.iv.v=e.target.value;draw()};
-$('iv').onfocus=e=>e.target.select();
+$('iv').onfocus=()=>edit('iv',S.iv.v);
+$('iv').onblur=()=>paint('iv',S.iv.v,true);
 $('iv').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('pm').onchange=e=>{S.pc.m=e.target.value;draw()};
 for(const[i,k]of[['pa','a'],['pb','b']]){
   $(i).oninput=e=>{S.pc[k]=e.target.value;draw()};
-  $(i).onfocus=e=>e.target.select();
+  $(i).onfocus=()=>edit(i,S.pc[k]);
+  $(i).onblur=()=>paint(i,S.pc[k]);
   $(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
 $('val').oninput=e=>{S.val=e.target.value;draw()};
-$('val').onfocus=e=>e.target.select();
+$('val').onfocus=()=>edit('val',S.val);
+$('val').onblur=()=>paint('val',S.val,S.cat==='moeda');
 $('val').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('neg').onclick=()=>{const t=S.val.trim();S.val=/^[-−]/.test(t)?t.slice(1):'-'+t;$('val').value=S.val;draw()};
 $('from').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n,n===b?a:b)};
@@ -328,7 +344,7 @@ const openRest=o=>{$('rest').hidden=!o;$('others').setAttribute('aria-expanded',
 $('others').onclick=$('list').onclick=()=>{openRest($('rest').hidden);draw()};
 $('rest').onclick=e=>{const t=e.target.closest('button');if(t){openRest(false);setPair(pair()[0],t.dataset.u);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
 $('own').oninput=e=>{const[a,b]=pair(),v=parse(e.target.value);delete S.own[a+b];delete S.own[b+a];if(v>0)S.own[a+b]=v;draw(true)};
-$('own').onblur=()=>draw();
+$('own').onblur=ownVal;
 $('reset').onclick=()=>{const[a,b]=pair();delete S.own[a+b];delete S.own[b+a];draw()};
 $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
