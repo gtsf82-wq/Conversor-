@@ -88,7 +88,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 </section>
 <section id="iva" hidden>
 <div id="im" role="group" aria-label="Cálculo do IVA"><button id="im1" type="button" data-m="add">Somar IVA</button><button id="im2" type="button" data-m="sub">Retirar IVA</button></div>
-<label for="iv" class="gap" id="ivl"></label><div class="fld"><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="ivs"><span id="ivs">€</span></div>
+<label for="iv" class="gap" id="ivl"></label><div class="fld"><input id="iv" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="ivs"><span id="ivs">€</span></div>
 <div class="fin"><h2>Resumo</h2><p><span id="l1"></span><b id="i1"></b></p><p><span id="l2"></span><b id="i2"></b></p><p><span id="l3"></span><b id="i3"></b></p></div>
 <div class="fin" id="inc" hidden><h2>Se o valor já inclui IVA</h2><p><span>Preço sem IVA</span><b id="n1"></b></p><p><span>IVA incluído</span><b id="n2"></b></p></div>
 </section>
@@ -190,12 +190,28 @@ const paint=(id,raw,money)=>{
   const e=$(id),n=parse(raw);
   if(document.activeElement!==e)e.value=isNaN(n)?raw:nf({minimumFractionDigits:money?2:0,maximumFractionDigits:12}).format(n)};
 const edit=(id,raw)=>{$(id).value=raw;$(id).select()};
+// Formato contabilidade: começa em 0,00 e os algarismos entram pelos cêntimos (1, 2, 5, 0 → 12,50).
+const cash=(id,on,get,set)=>{
+  const e=$(id);let c='';
+  const put=()=>{e.value=nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(+c/100);e.setSelectionRange(e.value.length,e.value.length)};
+  const add=()=>{c=c.replace(/^0+/,'').slice(0,13);set(String(+c/100).replace('.',','));put();draw()};
+  e.onfocus=()=>{if(!on())return edit(id,get());c='';put()};
+  e.onblur=()=>paint(id,get(),on());
+  e.addEventListener('beforeinput',v=>{
+    if(!on()||!v.cancelable)return;
+    const t=v.inputType,s=v.data??v.dataTransfer?.getData('text/plain')??'';
+    if(t.startsWith('delete'))c=e.selectionStart!==e.selectionEnd?'':c.slice(0,-1);
+    else if(t==='insertFromPaste'){const n=parse(s);if(!isNaN(n))c=String(Math.round(Math.abs(n)*100))}
+    else if(t.startsWith('insert')&&t!=='insertLineBreak')c+=s.replace(/\D/g,'');
+    else return;
+    v.preventDefault();add()});
+  e.oninput=()=>{if(on()){c=e.value.replace(/\D/g,'');add()}else{set(e.value);draw()}}};
 const symbol=c=>{try{return new Intl.NumberFormat('pt-PT',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value}catch{return c}};
 const sup=n=>String(n).replace(/./g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
 const fmt=(n,money)=>{
   if(!isFinite(n))return'—';
   const a=Math.abs(n);
-  if(a<1e-11)return'0';
+  if(a<1e-11)return money?'0,00':'0';
   if(a>=1e15||a<1e-6){const[m,e]=n.toExponential(4).split('e');return nf({maximumFractionDigits:4}).format(+m)+' × 10'+sup(+e)}
   if(money&&a>=.01)return nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   return a>=1000?nf({maximumFractionDigits:2}).format(n):nf({maximumSignificantDigits:6}).format(n)};
@@ -242,7 +258,7 @@ const stale=()=>!document.hidden&&S.cat==='moeda'&&(!fx||Date.now()-fx.t>=EVERY-
 
 const open=o=>{$('cats').hidden=!o;$('pick').setAttribute('aria-expanded',o);$('moret').textContent=o?'Fechar':`Mais ${C.length-1} opções`};
 function units(){
-  $('cur').textContent=cat().name;
+  $('cur').textContent=cat().name;$('val').inputMode=S.cat==='moeda'?'numeric':'decimal';
   const pc=S.cat==='pct',iv=S.cat==='iva';
   document.querySelector('main').classList.toggle('pc',pc||iv);
   $('pct').hidden=!pc;$('rate').className=pc||iv?'pc-rate':'';$('all').hidden=pc||iv;$('iva').hidden=!iv;
@@ -322,9 +338,6 @@ $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
-$('iv').oninput=e=>{S.iv.v=e.target.value;draw()};
-$('iv').onfocus=()=>edit('iv',S.iv.v);
-$('iv').onblur=()=>paint('iv',S.iv.v,true);
 $('iv').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('pm').onchange=e=>{S.pc.m=e.target.value;draw()};
 for(const[i,k]of[['pa','a'],['pb','b']]){
@@ -332,9 +345,8 @@ for(const[i,k]of[['pa','a'],['pb','b']]){
   $(i).onfocus=()=>edit(i,S.pc[k]);
   $(i).onblur=()=>paint(i,S.pc[k]);
   $(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
-$('val').oninput=e=>{S.val=e.target.value;draw()};
-$('val').onfocus=()=>edit('val',S.val);
-$('val').onblur=()=>paint('val',S.val,S.cat==='moeda');
+cash('val',()=>S.cat==='moeda',()=>S.val,v=>S.val=v);
+cash('iv',()=>true,()=>S.iv.v,v=>S.iv.v=v);
 $('val').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('neg').onclick=()=>{const t=S.val.trim();S.val=/^[-−]/.test(t)?t.slice(1):'-'+t;$('val').value=S.val;draw()};
 $('from').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n,n===b?a:b)};
