@@ -52,6 +52,9 @@ main{padding-block:20px calc(40px + env(safe-area-inset-bottom,0px))}
 #pct,#iva{margin-top:20px}
 #iva input{font-size:24px;font-weight:600}
 #iva .gap{margin-top:14px}
+#im{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--box)}
+#im button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}
+#im [aria-pressed=true]{background:var(--field);color:#fff}
 .fin{margin-top:28px}
 .fin p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:12px 0;border-bottom:1px solid var(--line)}
 .fin b{font-size:18px;text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -81,8 +84,8 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div id="fin" class="fin" hidden><h2>Valor final</h2><p><span id="fl"></span><b id="fd"></b></p><p><span id="gl"></span><b id="gd"></b></p></div>
 </section>
 <section id="iva" hidden>
-<label for="im">O valor que tenho</label><select id="im"><option value="add">Não inclui IVA (somar 23%)</option><option value="sub">Já inclui IVA (retirar 23%)</option></select>
-<label for="iv" class="gap">Valor</label><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done">
+<div id="im" role="group" aria-label="Cálculo do IVA"><button id="im1" type="button" data-m="add">Somar IVA</button><button id="im2" type="button" data-m="sub">Retirar IVA</button></div>
+<label for="iv" class="gap" id="ivl"></label><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done">
 <div class="fin"><h2>Resumo</h2><p><span>Valor sem IVA</span><b id="i1"></b></p><p><span>IVA (23%)</span><b id="i2"></b></p><p><span>Valor com IVA</span><b id="i3"></b></p></div>
 </section>
 <label class="val" for="val">Valor</label>
@@ -256,7 +259,7 @@ function drawIva(){
   const x=parse(S.iv.v),add=S.iv.m!=='sub',bad=S.iv.v.trim()&&isNaN(x),ok=!isNaN(x);
   const r2=n=>Math.round((n+Math.sign(n)*1e-9)*100)/100,e=n=>nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const v=ok?r2(x):0,net=add?v:r2(v*100/(100+IVA)),tax=add?r2(v*IVA/100):r2(v-net),all=r2(net+tax);
-  $('im').value=add?'add':'sub';
+  $('im1').setAttribute('aria-pressed',add);$('im2').setAttribute('aria-pressed',!add);$('ivl').textContent=add?'Valor sem IVA':'Valor com IVA';
   $('msg').textContent=bad?'Escreve só números, por exemplo 12,5.':'';$('msg').hidden=!bad;
   show(ok?(add?`${e(v)} + IVA =`:`${e(v)} sem IVA =`):'Escreve um valor',ok?e(add?all:net):'—',ok?`IVA: ${e(tax)}`:'');
   [net,tax,all].forEach((n,i)=>$('i'+(i+1)).textContent=ok?e(n):'—');
@@ -292,7 +295,7 @@ $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 
 $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
-$('im').onchange=e=>{S.iv.m=e.target.value;draw()};
+$('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('iv').oninput=e=>{S.iv.v=e.target.value;draw()};
 $('iv').onfocus=e=>e.target.select();
 $('iv').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
