@@ -29,7 +29,7 @@ header{position:sticky;top:0;z-index:2;background:var(--field);color:#fff;paddin
 html{scroll-padding-top:calc(210px + env(safe-area-inset-top,0px))}
 @media(max-height:480px){header{position:static}html{scroll-padding-top:0}}
 header :focus-visible{outline-color:#fff}
-html{overscroll-behavior-y:contain}
+html{overscroll-behavior-y:none}
 header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:var(--field);pointer-events:none}
 #drop{position:absolute;top:calc(100% - 1px);left:50%;margin-left:-60px;overflow:visible;pointer-events:none;visibility:hidden}
 #drop path{fill:var(--field)}
@@ -425,8 +425,11 @@ if(drop.querySelector){
     ready=!run&&e.touches.length===1&&scrollY<=0;on=false;armed=false;p=0;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(!ready||run)return;
     const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    // Durante a atualização, puxar de novo não faz nada: sem isto, o efeito elástico do iPhone arrastava o cabeçalho.
+    if(!ready||run){
+      if(e.cancelable&&e.touches.length===1&&scrollY<=0&&dy>Math.abs(dx))e.preventDefault();
+      return}
     if(!on){
       if(!dx&&!dy)return;
       if(dy<=Math.abs(dx)||e.touches.length>1||!e.cancelable){ready=false;return}
