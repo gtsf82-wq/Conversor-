@@ -113,11 +113,17 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 
 <style>
 #all{margin-top:28px}
-#list button{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;min-height:50px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
-#list b{text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#list [aria-pressed=true]{color:var(--blue);font-weight:600}
+#list button,#rest button{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;min-height:50px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
+#list b,#rest b{text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#list button{color:var(--blue);font-weight:600}
+#others{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0;border:0;background:none;color:var(--blue);font-size:15px}
+#others svg{transition:transform .2s}
+#others[aria-expanded=true] svg{transform:rotate(180deg)}
+#rest{border-top:1px solid var(--line)}
 </style>
-<section id="all"><h2 id="allh"></h2><div id="list"></div></section>
+<section id="all"><h2 id="allh"></h2><div id="list"></div>
+<button id="others" type="button" aria-expanded="false" aria-controls="rest"><span id="otherst"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
+<div id="rest" hidden></div></section>
 </main>
 
 <script>
@@ -289,7 +295,9 @@ function draw(keepOwn){
     if(!keepOwn)$('own').value=String(+conv(1,a,b).toPrecision(6)).replace('.',',');
     $('reset').hidden=!(S.own[a+b]||S.own[b+a])}
   $('allh').textContent=ok?`${fmt(x,m)} ${A[2]} noutras unidades`:'Outras unidades';
-  $('list').innerHTML=c.u.filter(u=>u[0]!==a).map(u=>`<button type="button" data-u="${u[0]}" aria-pressed="${u[0]===b}"><span>${u[1]}</span><b>${ok?fmt(conv(x,a,u[0]),m):'—'} ${u[2]}</b></button>`).join('');
+  const row=u=>`<button type="button" data-u="${u[0]}"><span>${u[1]}</span><b>${ok?fmt(conv(x,a,u[0]),m):'—'} ${u[2]}</b></button>`,rest=c.u.filter(u=>u[0]!==a&&u[0]!==b);
+  $('list').innerHTML=row(B);$('rest').innerHTML=rest.map(row).join('');
+  $('others').hidden=!rest.length;$('otherst').textContent=$('rest').hidden?`Mais ${rest.length} ${rest.length===1?'opção':'opções'}`:'Fechar';
   save()}
 
 const setPair=(a,b)=>{S.pairs[S.cat]=[a,b];units();draw()};
@@ -297,7 +305,7 @@ const start=d=>{load(d);$('val').value=S.val;$('pa').value=S.pc.a;$('pb').value=
 $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 
 $('pick').onclick=()=>open($('cats').hidden);
-$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
+$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('iv').oninput=e=>{S.iv.v=e.target.value;draw()};
 $('iv').onfocus=e=>e.target.select();
@@ -314,7 +322,9 @@ $('neg').onclick=()=>{const t=S.val.trim();S.val=/^[-−]/.test(t)?t.slice(1):'-
 $('from').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n,n===b?a:b)};
 $('to').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n===a?b:a,n)};
 $('swap').onclick=()=>{const[a,b]=pair();setPair(b,a)};
-$('list').onclick=e=>{const t=e.target.closest('button');if(t){setPair(pair()[0],t.dataset.u);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
+const openRest=o=>{$('rest').hidden=!o;$('others').setAttribute('aria-expanded',o)};
+$('others').onclick=$('list').onclick=()=>{openRest($('rest').hidden);draw()};
+$('rest').onclick=e=>{const t=e.target.closest('button');if(t){openRest(false);setPair(pair()[0],t.dataset.u);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
 $('own').oninput=e=>{const[a,b]=pair(),v=parse(e.target.value);delete S.own[a+b];delete S.own[b+a];if(v>0)S.own[a+b]=v;draw(true)};
 $('own').onblur=()=>draw();
 $('reset').onclick=()=>{const[a,b]=pair();delete S.own[a+b];delete S.own[b+a];draw()};
