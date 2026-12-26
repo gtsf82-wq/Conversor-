@@ -86,7 +86,8 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <section id="iva" hidden>
 <div id="im" role="group" aria-label="Cálculo do IVA"><button id="im1" type="button" data-m="add">Somar IVA</button><button id="im2" type="button" data-m="sub">Retirar IVA</button></div>
 <label for="iv" class="gap" id="ivl"></label><input id="iv" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done">
-<div class="fin"><h2>Resumo</h2><p><span>Valor sem IVA</span><b id="i1"></b></p><p><span>IVA (23%)</span><b id="i2"></b></p><p><span>Valor com IVA</span><b id="i3"></b></p></div>
+<div class="fin"><h2>Resumo</h2><p><span id="l1"></span><b id="i1"></b></p><p><span id="l2"></span><b id="i2"></b></p><p><span id="l3"></span><b id="i3"></b></p></div>
+<div class="fin" id="inc" hidden><h2>Se o valor já inclui IVA</h2><p><span>Preço sem IVA</span><b id="n1"></b></p><p><span>IVA incluído</span><b id="n2"></b></p></div>
 </section>
 <label class="val" for="val">Valor</label>
 <div class="row conv"><input id="val" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
@@ -258,11 +259,13 @@ function drawPct(){
 function drawIva(){
   const x=parse(S.iv.v),add=S.iv.m!=='sub',bad=S.iv.v.trim()&&isNaN(x),ok=!isNaN(x);
   const r2=n=>Math.round((n+Math.sign(n)*1e-9)*100)/100,e=n=>nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
-  const v=ok?r2(x):0,net=add?v:r2(v*100/(100+IVA)),tax=add?r2(v*IVA/100):r2(v-net),all=r2(net+tax);
-  $('im1').setAttribute('aria-pressed',add);$('im2').setAttribute('aria-pressed',!add);$('ivl').textContent=add?'Valor sem IVA':'Valor com IVA';
+  const v=ok?r2(x):0,tax=r2(v*IVA/100),end=r2(add?v+tax:v-tax),net=r2(v*100/(100+IVA));
+  $('im1').setAttribute('aria-pressed',add);$('im2').setAttribute('aria-pressed',!add);$('ivl').textContent=add?'Valor sem IVA':'Valor';
+  (add?['Valor sem IVA','IVA (23%)','Valor com IVA']:['Valor inicial','23% do valor','Valor menos 23%']).forEach((t,i)=>$('l'+(i+1)).textContent=t);
+  $('inc').hidden=add||!ok;$('n1').textContent=e(net);$('n2').textContent=e(r2(v-net));
   $('msg').textContent=bad?'Escreve só números, por exemplo 12,5.':'';$('msg').hidden=!bad;
-  show(ok?(add?`${e(v)} + IVA =`:`${e(v)} sem IVA =`):'Escreve um valor',ok?e(add?all:net):'—',ok?`IVA: ${e(tax)}`:'');
-  [net,tax,all].forEach((n,i)=>$('i'+(i+1)).textContent=ok?e(n):'—');
+  show(ok?`${e(v)} ${add?'+':'−'} ${IVA}% =`:'Escreve um valor',ok?e(end):'—',ok?`${add?'IVA':'Retirado'}: ${e(tax)}`:'');
+  [v,tax,end].forEach((n,i)=>$('i'+(i+1)).textContent=ok?e(n):'—');
   save()}
 
 function draw(keepOwn){
