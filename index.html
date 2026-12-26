@@ -140,10 +140,11 @@ const fmt=(n,money)=>{
 
 $('cats').innerHTML=C.map(c=>`<button type="button" data-c="${c.id}">${c.name}</button>`).join('');
 
-// Câmbio: mercado ao minuto; se falhar, taxa diária; se falhar, última guardada ou BCE.
+// Câmbio: mercado ao minuto; se falhar, mercado a cada 5 min; se falhar, taxa diária; se falhar, última guardada ou BCE.
 const FX='conversor-cambio',EVERY=60000;
 const SRC=[
   ['mercado','https://api.coinbase.com/v2/exchange-rates?currency=EUR',j=>j.data.currency==='EUR'&&j.data.rates],
+  ['5min','https://fxapi.app/api/EUR.json',j=>j.base==='EUR'&&Date.now()-Date.parse(j.timestamp)<36e5*72&&j.rates,j=>Date.parse(j.timestamp)],
   ['diária','https://open.er-api.com/v6/latest/EUR',j=>j.base_code==='EUR'&&j.rates]];
 let fx=null,busy=false,failed=false;
 const useFx=d=>{
@@ -153,23 +154,23 @@ const useFx=d=>{
   fx=d;return true};
 try{useFx(JSON.parse(localStorage.getItem(FX)))}catch{}
 const note=()=>{
-  const when=fx&&new Date(fx.t).toLocaleString('pt-PT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
+  const when=fx&&new Date(fx.q||fx.t).toLocaleString('pt-PT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
   $('src').textContent=(busy&&!fx?'A obter as taxas do mercado…':
-    fx?(fx.s==='mercado'?'Taxas de mercado':'Taxas diárias')+' obtidas a '+when+'.'+(failed?' Não foi possível atualizar agora.':fx.s==='mercado'?' Atualizam a cada minuto.':''):
+    fx?(fx.s==='diária'?'Taxas diárias obtidas a ':fx.q?'Taxas de mercado de ':'Taxas de mercado obtidas a ')+when+'.'+(failed?' Não foi possível atualizar agora.':fx.s==='mercado'?' Atualizam a cada minuto.':fx.s==='5min'?' Atualizam a cada 5 minutos.':''):
     'Sem acesso às taxas em tempo real. A usar as do BCE de 24 de dezembro de 2026.')+' O teu banco pode cobrar comissões.';
   $('upd').disabled=busy};
 async function refresh(){
   if(busy)return;
   busy=true;note();
   let ok=false;
-  for(const[s,url,get]of SRC){
+  for(const[s,url,get,at]of SRC){
     const ctl=new AbortController(),k=setTimeout(()=>ctl.abort(),8000);
     try{
-      const q=await fetch(url,{signal:ctl.signal,cache:'no-store'});
+      const q=await fetch(url,{signal:ctl.signal});
       if(!q.ok)throw 0;
-      const all=get(await q.json()),r={};
+      const j=await q.json(),all=get(j),r={};
       for(const x of C[0].u)r[x[0]]=+all[x[0]];
-      const d={s,t:Date.now(),r};
+      const d={s,t:Date.now(),q:at?at(j):0,r};
       if(useFx(d)){ok=true;try{localStorage.setItem(FX,JSON.stringify(d))}catch{}break}
     }catch{}finally{clearTimeout(k)}
   }
