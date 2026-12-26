@@ -63,6 +63,8 @@ main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-ins
 .val{margin-top:20px}
 .pc .val,.pc .conv{display:none}
 #pct,#iva,#afo{margin-top:20px}
+#apr small{display:block;font-size:14px;color:var(--soft)}
+#apr .off{opacity:.5}
 #afo .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
 #afo .lab{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
 #aft{display:flex;align-items:center;height:52px;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
@@ -115,7 +117,8 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div><span class="lab" id="aftl">Taxa base (bruta)</span><output id="aft" aria-labelledby="aftl"></output></div>
 </div>
 <p class="note" id="afn"></p>
-<div class="fin"><h2>Resumo</h2><p><span>Juros brutos</span><b id="a1"></b></p><p><span>IRS (28%)</span><b id="a2"></b></p><p><span>Juros líquidos</span><b id="a3"></b></p><p><span>Rendimento líquido por ano</span><b id="a4"></b></p></div>
+<div class="fin"><h2>Resumo</h2><p><span>Juros da taxa base</span><b id="a5"></b></p><p><span>Prémio de permanência</span><b id="a6"></b></p><p><span>Total de juros brutos</span><b id="a1"></b></p><p><span>IRS (28%)</span><b id="a2"></b></p><p><span>Juros líquidos</span><b id="a3"></b></p><p><span>Rendimento líquido por ano</span><b id="a4"></b></p></div>
+<div class="fin"><h2>Prémio de permanência por ano</h2><div id="apr"></div></div>
 <p class="note">Estimativa para a Série F, com a taxa base sempre igual e o prémio de permanência incluído. Depois de subscreveres, a taxa é revista de três em três meses.</p>
 </section>
 <label class="val" for="val">Valor</label>
@@ -186,7 +189,8 @@ const KEY='conversor-v1';
 let S={cat:'moeda',val:'100',pairs:{},own:{},pc:{m:'of',a:'20',b:'50'},iv:{m:'add',v:'100'},af:{v:'1000',q:20}};
 // Certificados de Aforro, Série F. A taxa de cada mês vem do ficheiro aforro.json; esta é a de reserva.
 const AF={taxa:2.5,mes:'2026-12',max:2.5,irs:28};
-const premio=ano=>ano<2?0:ano<6?.25:ano<10?.5:ano<12?1:ano<14?1.5:1.75;
+// Prémio de permanência: [do ano, ao ano, pontos percentuais]
+const PREMIO=[[1,1,0],[2,5,.25],[6,9,.5],[10,11,1],[12,13,1.5],[14,15,1.75]];
 const IVA=23;
 // [id, nome, 1.º campo, 2.º campo, conta, texto da conta, linha extra, resultado em %]
 const P=[
@@ -344,11 +348,18 @@ function drawAf(){
   const bad=v&&v<100?'O mínimo para começar é 100 €.':v>250000?'O máximo na Série F é 250 000 €.':'';
   $('msg').textContent=bad;$('msg').hidden=!bad;
   // Juros trimestrais: retira-se o IRS e o resto junta-se ao capital.
-  let total=v,gross=0;
-  for(let i=1;i<=q;i++){const j=total*(t+premio(Math.ceil(i/4)))/400;gross+=j;total+=j*(1-AF.irs/100)}
-  const net=total-v,ok=v>0,time=$('afq').selectedOptions?.[0]?.textContent||'';
+  let total=v,base=0;const extra=PREMIO.map(()=>0);
+  for(let i=1;i<=q;i++){
+    const ano=Math.ceil(i/4),k=PREMIO.findIndex(x=>ano<=x[1]),jb=total*t/400,jp=total*PREMIO[k][2]/400;
+    base+=jb;extra[k]+=jp;total+=(jb+jp)*(1-AF.irs/100)}
+  // Parcelas ao cêntimo, para as somas baterem certo.
+  const c=n=>Math.round(n*100)/100,bonus=extra.reduce((s,n)=>s+c(n),0),gross=c(base)+bonus;
+  const net=c(total-v),ok=v>0,time=$('afq').selectedOptions?.[0]?.textContent||'';
   show(ok?`${e(v)} € em ${time} =`:'Escreve o valor a investir',ok?e(total)+' €':'—',ok?`Juros líquidos: ${e(net)} €`:'');
-  [e(gross)+' €',e(gross-net)+' €',e(net)+' €',fmt(((total/v)**(4/q)-1)*100>0?Math.round(((total/v)**(4/q)-1)*1e4)/100:0)+'%'].forEach((s,i)=>$('a'+(i+1)).textContent=ok?s:'—');
+  [e(gross)+' €',e(gross-net)+' €',e(net)+' €',fmt(((total/v)**(4/q)-1)*100>0?Math.round(((total/v)**(4/q)-1)*1e4)/100:0)+'%',e(base)+' €',e(bonus)+' €'].forEach((s,i)=>$('a'+(i+1)).textContent=ok?s:'—');
+  $('apr').innerHTML=PREMIO.map(([de,ate,pp],k)=>{
+    const on=q>(de-1)*4;
+    return`<p class="${on?'':'off'}"><span>${de===ate?`${de}.º ano`:`${de}.º ao ${ate}.º ano`}<small>${pp?`+${e(pp)}% por ano`:'Sem prémio'}</small></span><b>${ok&&on?e(extra[k])+' €':'—'}</b></p>`}).join('');
   $('afn').textContent=`Taxa de ${new Date(+AF.mes.slice(0,4),+AF.mes.slice(5)-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'})} · Fonte: IGCP`;
   save()}
 
