@@ -23,9 +23,11 @@ h2{font-size:18px;margin:0 0 8px}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style></head><body>
 <style>
-header{background:var(--field);color:#fff;padding-block:calc(22px + env(safe-area-inset-top,0px)) 26px}
+header{position:sticky;top:0;z-index:2;background:var(--field);color:#fff;padding-block:calc(14px + env(safe-area-inset-top,0px)) 16px}
+html{scroll-padding-top:calc(230px + env(safe-area-inset-top,0px))}
+@media(max-height:480px){header{position:static}html{scroll-padding-top:0}}
 header :focus-visible{outline-color:#fff}
-h1{font-size:17px;font-weight:600;margin:0 0 22px}
+h1{font-size:17px;font-weight:600;margin:0 0 10px}
 #eq{font-size:19px;margin:0;overflow-wrap:anywhere}
 #res{display:block;font-size:clamp(28px,var(--fs,14vw),68px);font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
 .foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
