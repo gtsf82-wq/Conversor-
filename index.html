@@ -392,10 +392,15 @@ if(drop.querySelector){
     if(calm.matches){f(1);return k()}
     const t0=performance.now(),s=t=>{const x=Math.min(Math.max((t-t0)/ms,0),1);f(1-(1-x)**3);x<1?requestAnimationFrame(s):k()};
     requestAnimationFrame(s)});
+  // Toque tátil: Android vibra; no iPhone só até ao iOS 26.4, porque a Apple bloqueou-o a partir do 26.5.
+  const tic=document.createElement('label'),sw=document.createElement('input');
+  tic.style.display='none';tic.setAttribute('aria-hidden','true');sw.type='checkbox';sw.setAttribute('switch','');tic.append(sw);document.body.append(tic);
+  const buzz=()=>{try{navigator.vibrate?navigator.vibrate(12):tic.click()}catch{}};
+  let armed=false;
   const move=p=>{page.style.transform=p?`translateY(${p}px)`:''};
   let x0=0,y0=0,ready=false,on=false,run=false,p=0;
   document.addEventListener('touchstart',e=>{
-    ready=!run&&e.touches.length===1&&scrollY<=0;on=false;p=0;
+    ready=!run&&e.touches.length===1&&scrollY<=0;on=false;armed=false;p=0;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   document.addEventListener('touchmove',e=>{
     if(!ready||run)return;
@@ -406,6 +411,7 @@ if(drop.querySelector){
       on=true;page.classList.remove('snap');drop.classList.add('on')}
     if(e.cancelable)e.preventDefault();
     p=100*(1-Math.exp(-Math.max(dy,0)/130));
+    if(p>=LIMIT!==armed){armed=!armed;if(armed)buzz()}
     move(p);hang(p)},{passive:false});
   const end=async cancel=>{
     if(!on)return;
