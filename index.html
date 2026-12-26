@@ -42,7 +42,13 @@ h1{font-size:17px;font-weight:600;margin:0 0 10px}
 
 <style>
 main{padding-block:20px calc(40px + env(safe-area-inset-bottom,0px))}
-#cats{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:22px}
+#pick{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
+#cur{font-size:18px;font-weight:600}
+#more{display:flex;align-items:center;gap:6px;flex:none;color:var(--blue);font-size:15px}
+#more svg{transition:transform .2s}
+#pick[aria-expanded=true] svg{transform:rotate(180deg)}
+#cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
+.val{margin-top:20px}
 #cats button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:var(--box)}
 #cats [aria-pressed=true]{background:var(--field);color:#fff;font-weight:600}
 label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
@@ -55,8 +61,9 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 #msg{color:light-dark(#b3261e,#ff9c94);margin:8px 0 0}
 </style>
 <main class="in">
-<div id="cats" role="group" aria-label="O que queres converter"></div>
-<label for="val">Valor</label>
+<button id="pick" type="button" aria-expanded="false" aria-controls="cats"><span id="cur"></span><span id="more"><span id="moret"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
+<div id="cats" role="group" aria-label="O que queres converter" hidden></div>
+<label class="val" for="val">Valor</label>
 <div class="row"><input id="val" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
 <p id="msg" role="alert" hidden></p>
 <div class="units">
@@ -180,7 +187,9 @@ async function refresh(){
   if(S.cat==='moeda')draw(document.activeElement===$('own'))}
 const stale=()=>!document.hidden&&S.cat==='moeda'&&(!fx||Date.now()-fx.t>=EVERY-1000);
 
+const open=o=>{$('cats').hidden=!o;$('pick').setAttribute('aria-expanded',o);$('moret').textContent=o?'Fechar':`Mais ${C.length-1} opções`};
 function units(){
+  $('cur').textContent=cat().name;
   const c=cat(),[a,b]=pair(),o=c.u.map(u=>`<option value="${u[0]}">${u[1]} (${u[2]})</option>`).join('');
   $('from').innerHTML=o;$('to').innerHTML=o;$('from').value=a;$('to').value=b;
   for(const e of $('cats').children)e.setAttribute('aria-pressed',e.dataset.c===c.id);
@@ -212,7 +221,8 @@ function draw(keepOwn){
 const setPair=(a,b)=>{S.pairs[S.cat]=[a,b];units();draw()};
 const start=d=>{load(d);$('val').value=S.val;units();draw()};
 
-$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;units();draw();if(stale())refresh()}};
+$('pick').onclick=()=>open($('cats').hidden);
+$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
 $('val').oninput=e=>{S.val=e.target.value;draw()};
 $('val').onfocus=e=>e.target.select();
 $('val').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
@@ -237,6 +247,6 @@ $('copy').onclick=async()=>{
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
-note();refresh();
+open(false);note();refresh();
 }
 </script></body></html>
