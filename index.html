@@ -27,6 +27,14 @@ header{position:sticky;top:0;z-index:2;background:var(--field);color:#fff;paddin
 html{scroll-padding-top:calc(210px + env(safe-area-inset-top,0px))}
 @media(max-height:480px){header{position:static}html{scroll-padding-top:0}}
 header :focus-visible{outline-color:#fff}
+html{overscroll-behavior-y:contain}
+#drop{position:absolute;top:calc(100% - 1px);left:50%;margin-left:-60px;overflow:visible;pointer-events:none;visibility:hidden}
+#drop path{fill:var(--field)}
+#drop circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:28 44;opacity:0;transform-box:fill-box;transform-origin:center}
+#drop.on{visibility:visible}
+#drop.spin circle{opacity:1;animation:volta .8s linear infinite}
+main.snap{transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
+@keyframes volta{to{transform:rotate(360deg)}}
 h1{font-size:17px;font-weight:600;margin:0 0 10px}
 #eq{font-size:19px;margin:0;overflow-wrap:anywhere}
 #res{display:block;font-size:clamp(28px,var(--fs,14vw),68px);font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
@@ -37,7 +45,9 @@ h1{font-size:17px;font-weight:600;margin:0 0 10px}
 <h1>Conversor</h1>
 <div aria-live="polite"><p id="eq"></p><output id="res"></output></div>
 <div class="foot"><p id="rate"></p></div>
-</div></header>
+</div>
+<svg id="drop" width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path/><circle cx="60" cy="0" r="7"/></svg>
+</header>
 
 <style>
 main{padding-block:20px calc(40px + env(safe-area-inset-bottom,0px))}
@@ -362,6 +372,59 @@ $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
 document.addEventListener('visibilitychange',()=>{if(stale())refresh()});
 window.addEventListener('online',()=>{if(stale())refresh()});
+
+// Puxar para atualizar: uma gota estica a partir do cartão, solta-se e roda enquanto atualiza.
+const drop=$('drop'),page=document.querySelector('main'),LIMIT=60,REST=58;
+if(drop.querySelector){
+  const [gota,roda]=[drop.querySelector('path'),drop.querySelector('circle')],wait=t=>new Promise(k=>setTimeout(k,t));
+  const calm=matchMedia('(prefers-reduced-motion:reduce)');
+  // Presa: a base agarra-se ao cartão e o pescoço afina à medida que se puxa.
+  const hang=p=>{
+    const r=4+p*.15,y=Math.max(p-r-6,0),b=Math.min(p*.9,38-p*.18);
+    const n=Math.max(3,r*(.95-p*.0085)),m=(s,a)=>60+s*a;
+    gota.setAttribute('d',`M${m(-1,b)} 0C${m(-1,b*.4)} 0 ${m(-1,n)} ${y*.12} ${m(-1,n)} ${y*.38}C${m(-1,n)} ${y*.62} ${m(-1,r)} ${y-r*.75} ${m(-1,r)} ${y}A${r} ${r} 0 0 0 ${m(1,r)} ${y}C${m(1,r)} ${y-r*.75} ${m(1,n)} ${y*.62} ${m(1,n)} ${y*.38}C${m(1,n)} ${y*.12} ${m(1,b*.4)} 0 ${m(1,b)} 0Z`)};
+  // Solta: q=1 tem a ponta comprida, q=0 é um círculo.
+  const fall=(y,r,q)=>{
+    const top=y-r-q*(y-r),k=.55;
+    gota.setAttribute('d',`M60 ${top}C${60-r*k*(1-q)} ${top+(y-top)*.5*q} ${60-r} ${y-r*(k+.25*q)} ${60-r} ${y}A${r} ${r} 0 0 0 ${60+r} ${y}C${60+r} ${y-r*(k+.25*q)} ${60+r*k*(1-q)} ${top+(y-top)*.5*q} 60 ${top}Z`);
+    roda.setAttribute('cy',y)};
+  const anim=(ms,f)=>new Promise(k=>{
+    if(calm.matches){f(1);return k()}
+    const t0=performance.now(),s=t=>{const x=Math.min(Math.max((t-t0)/ms,0),1);f(1-(1-x)**3);x<1?requestAnimationFrame(s):k()};
+    requestAnimationFrame(s)});
+  const move=p=>{page.style.transform=p?`translateY(${p}px)`:''};
+  let x0=0,y0=0,ready=false,on=false,run=false,p=0;
+  document.addEventListener('touchstart',e=>{
+    ready=!run&&e.touches.length===1&&scrollY<=0;on=false;p=0;
+    x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
+  document.addEventListener('touchmove',e=>{
+    if(!ready||run)return;
+    const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
+    if(!on){
+      if(!dx&&!dy)return;
+      if(dy<=Math.abs(dx)||e.touches.length>1||!e.cancelable){ready=false;return}
+      on=true;page.classList.remove('snap');drop.classList.add('on')}
+    if(e.cancelable)e.preventDefault();
+    p=100*(1-Math.exp(-Math.max(dy,0)/130));
+    move(p);hang(p)},{passive:false});
+  const end=async cancel=>{
+    if(!on)return;
+    on=ready=false;run=true;
+    page.classList.add('snap');
+    const from=p,back=async()=>{move(0);await anim(250,x=>hang(from*(1-x)))};
+    if(cancel||from<LIMIT)await back();
+    else{
+      const r=4+from*.15,y=from-r-6;
+      move(REST);
+      await anim(320,x=>fall(y+(REST/2+4-y)*x,r+(15-r)*x,1-x));
+      drop.classList.add('spin');
+      await Promise.all([refresh(),wait(900)]);
+      drop.classList.remove('spin');
+      move(0);
+      await anim(260,x=>fall((REST/2+4)*(1-x)-15*x,15*(1-x*.6),0))}
+    drop.classList.remove('on');page.classList.remove('snap');run=false};
+  document.addEventListener('touchend',()=>end(false));
+  document.addEventListener('touchcancel',()=>end(true))}
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
