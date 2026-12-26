@@ -15,7 +15,7 @@
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
-html{background:var(--field)}
+html{background:var(--bg)}
 body{margin:0;min-height:100vh;min-height:100dvh;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip}
 button,input,select{font:inherit;color:inherit}
 button{cursor:pointer;touch-action:manipulation}
@@ -30,6 +30,7 @@ html{scroll-padding-top:calc(210px + env(safe-area-inset-top,0px))}
 @media(max-height:480px){header{position:static}html{scroll-padding-top:0}}
 header :focus-visible{outline-color:#fff}
 html{overscroll-behavior-y:contain}
+header::before{content:"";position:absolute;left:0;right:0;bottom:100%;height:100vh;background:var(--field);pointer-events:none}
 #drop{position:absolute;top:calc(100% - 1px);left:50%;margin-left:-60px;overflow:visible;pointer-events:none;visibility:hidden}
 #drop path{fill:var(--field)}
 #drop circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:28 44;opacity:0;transform-box:fill-box;transform-origin:center}
@@ -374,6 +375,25 @@ $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
 document.addEventListener('visibilitychange',()=>{if(stale())refresh()});
 window.addEventListener('online',()=>{if(stale())refresh()});
+
+// Com o teclado aberto, o iPhone desloca a página: o cartão acompanha e o campo fica à vista por baixo dele.
+const vv=window.visualViewport,head=document.querySelector('header');
+if(vv&&head.getBoundingClientRect){
+  const typing=()=>{const e=document.activeElement;return e?.matches?.('input[type=text]')?e:null};
+  const hold=()=>{
+    const o=vv.scale<1.01&&getComputedStyle(head).position==='sticky'?Math.max(0,vv.offsetTop):0;
+    head.style.transform=o>.5?`translateY(${o}px)`:''};
+  const reveal=()=>{
+    hold();
+    const e=typing();
+    if(!e||vv.scale>=1.01||getComputedStyle(head).position!=='sticky')return;
+    const b=e.getBoundingClientRect(),top=b.top-vv.offsetTop,tall=head.offsetHeight;
+    if(top<tall+8||top+b.height>vv.height-8)scrollTo(0,Math.max(0,scrollY+b.top-tall-44));
+    hold()};
+  vv.addEventListener('scroll',hold);
+  vv.addEventListener('resize',reveal);
+  document.addEventListener('focusin',()=>{for(const t of[60,350,600])setTimeout(reveal,t)});
+  document.addEventListener('focusout',()=>setTimeout(hold,350))}
 
 // Puxar para atualizar: uma gota estica a partir do cartão, solta-se e roda enquanto atualiza.
 const drop=$('drop'),page=document.querySelector('main'),LIMIT=60,REST=58;
