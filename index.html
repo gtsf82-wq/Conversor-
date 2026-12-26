@@ -63,6 +63,12 @@ main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-ins
 .val{margin-top:20px}
 .pc .val,.pc .conv{display:none}
 #pct,#iva,#afo{margin-top:20px}
+#apb{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
+#apb span:first-child{flex:1;font-weight:600}
+#apt,#apb svg{flex:none;color:var(--blue);font-size:15px}
+#apb svg{transition:transform .2s}
+#apb[aria-expanded=true] svg{transform:rotate(180deg)}
+#apr{margin-top:4px}
 #apr small{display:block;font-size:14px;color:var(--soft)}
 #apr .off{opacity:.5}
 #afo .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
@@ -118,7 +124,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 </div>
 <p class="note" id="afn"></p>
 <div class="fin"><h2>Resumo</h2><p><span>Juros da taxa base</span><b id="a5"></b></p><p><span>Prémio de permanência</span><b id="a6"></b></p><p><span>Total de juros brutos</span><b id="a1"></b></p><p><span>IRS (28%)</span><b id="a2"></b></p><p><span>Juros líquidos</span><b id="a3"></b></p><p><span>Rendimento líquido por ano</span><b id="a4"></b></p></div>
-<div class="fin"><h2>Prémio de permanência por ano</h2><div id="apr"></div></div>
+<div class="fin"><button id="apb" type="button" aria-expanded="false" aria-controls="apr"><span>Prémio de permanência</span><span id="apt"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="apr" hidden></div></div>
 <p class="note">Estimativa para a Série F, com a taxa base sempre igual e o prémio de permanência incluído. Depois de subscreveres, a taxa é revista de três em três meses.</p>
 </section>
 <label class="val" for="val">Valor</label>
@@ -414,6 +420,9 @@ $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('afq').innerHTML=[[1,'3 meses'],[2,'6 meses'],...Array.from({length:15},(_,i)=>[(i+1)*4,i?`${i+1} anos`:'1 ano'])].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
+const openPr=o=>{$('apr').hidden=!o;$('apb').setAttribute('aria-expanded',o);$('apt').textContent=o?'Fechar':'Ver por ano'};
+openPr(false);
+$('apb').onclick=()=>openPr($('apr').hidden);
 $('afq').onchange=e=>{S.af.q=+e.target.value;draw()};
 cash('afv',{set:v=>S.af.v=v,leave:()=>paint('afv',S.af.v)});
 $('pm').onchange=e=>{S.pc.m=e.target.value;draw()};
