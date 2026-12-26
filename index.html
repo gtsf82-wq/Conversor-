@@ -94,8 +94,8 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <section id="pct" hidden>
 <label for="pm">Cálculo</label><select id="pm"></select>
 <div class="two">
-<div><label for="pa" id="pal"></label><input id="pa" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"></div>
-<div><label for="pb" id="pbl"></label><input id="pb" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done"></div>
+<div><label for="pa" id="pal"></label><input id="pa" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
+<div><label for="pb" id="pbl"></label><input id="pb" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done"></div>
 </div>
 <div id="fin" class="fin" hidden><h2>Valor final</h2><p><span id="fl"></span><b id="fd"></b></p><p><span id="gl"></span><b id="gd"></b></p></div>
 </section>
@@ -106,7 +106,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div class="fin" id="inc" hidden><h2>Se o valor já inclui IVA</h2><p><span>Preço sem IVA</span><b id="n1"></b></p><p><span>IVA incluído</span><b id="n2"></b></p></div>
 </section>
 <label class="val" for="val">Valor</label>
-<div class="row conv"><div class="fld"><input id="val" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" aria-describedby="sym"><span id="sym"></span></div><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
+<div class="row conv"><div class="fld"><input id="val" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="sym"><span id="sym"></span></div><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
 <p id="msg" role="alert" hidden></p>
 <div class="units conv">
 <div><label for="from">De</label><select id="from"></select></div>
@@ -126,7 +126,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <p id="last" hidden></p>
 <div class="row"><button id="upd" type="button">Atualizar agora</button></div>
 <label for="own" id="ownl"></label>
-<div class="row"><input id="own" type="text" inputmode="decimal" autocomplete="off"><button id="reset" type="button">Repor taxa</button></div>
+<div class="row"><input id="own" type="text" inputmode="numeric" autocomplete="off"><button id="reset" type="button">Repor taxa</button></div>
 </section>
 
 <style>
@@ -199,26 +199,32 @@ const conv=(x,a,b)=>{
   return base(x,a,b)};
 const nf=o=>new Intl.NumberFormat('pt-PT',{useGrouping:'always',...o});
 // Fora de edição, os campos mostram o valor formatado; ao tocar, volta o que foi escrito.
-const paint=(id,raw,money)=>{
+const paint=(id,raw)=>{
   const e=$(id),n=parse(raw);
-  if(document.activeElement!==e)e.value=isNaN(n)?raw:nf({minimumFractionDigits:money?2:0,maximumFractionDigits:12}).format(n)};
-const edit=(id,raw)=>{$(id).value=raw;$(id).select()};
+  if(document.activeElement!==e)e.value=isNaN(n)?raw:nf({minimumFractionDigits:2,maximumFractionDigits:12}).format(n)};
 // Formato contabilidade: começa em 0,00 e os algarismos entram pelos cêntimos (1, 2, 5, 0 → 12,50).
-const cash=(id,on,get,set)=>{
-  const e=$(id);let c='';
-  const put=()=>{e.value=nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(+c/100);e.setSelectionRange(e.value.length,e.value.length)};
-  const add=()=>{c=c.replace(/^0+/,'').slice(0,13);set(String(+c/100).replace('.',','));put();draw()};
-  e.onfocus=()=>{if(!on())return edit(id,get());c='';put()};
-  e.onblur=()=>paint(id,get(),on());
+const cash=(id,{set,leave,dec=()=>2})=>{
+  const e=$(id);let c='',neg=false,d=2;
+  const put=()=>{
+    e.value=(neg?'-':'')+nf({minimumFractionDigits:d,maximumFractionDigits:d}).format(+c/10**d);
+    e.setSelectionRange(e.value.length,e.value.length)};
+  const add=()=>{
+    c=c.replace(/^0+/,'').slice(0,13);
+    set((neg&&c?'-':'')+(c?c.padStart(d+1,'0').replace(new RegExp(`(\\d{${d}})$`),',$1'):'0'));
+    put();draw()};
+  e.onfocus=()=>{d=dec();c='';neg=false;put()};
+  e.onblur=leave;
+  e.onkeydown=v=>{if(v.key==='Enter')e.blur()};
   e.addEventListener('beforeinput',v=>{
-    if(!on()||!v.cancelable)return;
+    if(!v.cancelable)return;
     const t=v.inputType,s=v.data??v.dataTransfer?.getData('text/plain')??'';
     if(t.startsWith('delete'))c=e.selectionStart!==e.selectionEnd?'':c.slice(0,-1);
-    else if(t==='insertFromPaste'){const n=parse(s);if(!isNaN(n))c=String(Math.round(Math.abs(n)*100))}
+    else if(t==='insertFromPaste'){const n=parse(s);if(!isNaN(n))c=String(Math.round(Math.abs(n)*10**d))}
     else if(t.startsWith('insert')&&t!=='insertLineBreak')c+=s.replace(/\D/g,'');
     else return;
     v.preventDefault();add()});
-  e.oninput=()=>{if(on()){c=e.value.replace(/\D/g,'');add()}else{set(e.value);draw()}}};
+  e.oninput=()=>{c=e.value.replace(/\D/g,'');add()};
+  return()=>{neg=!neg;add()}};
 const symbol=c=>{try{return new Intl.NumberFormat('pt-PT',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value}catch{return c}};
 const sup=n=>String(n).replace(/./g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
 const fmt=(n,money)=>{
@@ -266,12 +272,12 @@ async function refresh(){
     }catch{}finally{clearTimeout(k)}
   }
   busy=false;note();
-  if(S.cat==='moeda')draw(document.activeElement===$('own'))}
+  if(S.cat==='moeda')draw()}
 const stale=()=>!document.hidden&&S.cat==='moeda'&&(!fx||Date.now()-fx.t>=EVERY-1000);
 
 const open=o=>{$('cats').hidden=!o;$('pick').setAttribute('aria-expanded',o);$('moret').textContent=o?'Fechar':`Mais ${C.length-1} opções`};
 function units(){
-  $('cur').textContent=cat().name;$('val').inputMode=S.cat==='moeda'?'numeric':'decimal';
+  $('cur').textContent=cat().name;
   const pc=S.cat==='pct',iv=S.cat==='iva';
   document.querySelector('main').classList.toggle('pc',pc||iv);
   $('pct').hidden=!pc;$('rate').className=pc||iv?'pc-rate':'';$('all').hidden=pc||iv;$('iva').hidden=!iv;
@@ -307,7 +313,7 @@ function drawIva(){
   const x=parse(S.iv.v),add=S.iv.m!=='sub',bad=S.iv.v.trim()&&isNaN(x),ok=!isNaN(x);
   const r2=n=>Math.round((n+Math.sign(n)*1e-9)*100)/100,e=n=>nf({minimumFractionDigits:2,maximumFractionDigits:2}).format(n);
   const v=ok?r2(x):0,tax=r2(v*IVA/100),end=r2(add?v+tax:v-tax),net=r2(v*100/(100+IVA));
-  paint('iv',S.iv.v,true);
+  paint('iv',S.iv.v);
   $('im1').setAttribute('aria-pressed',add);$('im2').setAttribute('aria-pressed',!add);$('ivl').textContent=add?'Valor sem IVA':'Valor';
   (add?['Valor sem IVA','IVA (23%)','Valor com IVA']:['Valor inicial','23% do valor','Valor menos 23%']).forEach((t,i)=>$('l'+(i+1)).textContent=t);
   $('inc').hidden=add||!ok;$('n1').textContent=e(net);$('n2').textContent=e(r2(v-net));
@@ -317,11 +323,11 @@ function drawIva(){
   save()}
 
 const ownVal=()=>{$('own').value=String(+conv(1,...pair()).toPrecision(6)).replace('.',',')};
-function draw(keepOwn){
+function draw(){
   if(S.cat==='pct')return drawPct();
   if(S.cat==='iva')return drawIva();
   const c=cat(),[a,b]=pair(),A=unit(a),B=unit(b),m=c.id==='moeda',x=parse(S.val);
-  paint('val',S.val,m);$('sym').textContent=m?symbol(a):A[2];
+  paint('val',S.val);$('sym').textContent=m?symbol(a):A[2];
   let err='';
   if(S.val.trim()&&isNaN(x))err='Escreve só números, por exemplo 12,5.';
   else if(c.id==='temp'&&A&&base(x,a,'K')<-1e-9)err='Esse valor está abaixo do zero absoluto.';
@@ -336,7 +342,7 @@ function draw(keepOwn){
   if(m){
     $('ownl').textContent=`Usar outra taxa: 1 ${a} em ${b}`;
     $('own').disabled=a===b;
-    if(!keepOwn)ownVal();
+    if(document.activeElement!==$('own'))ownVal();
     $('reset').hidden=!(S.own[a+b]||S.own[b+a])}
   $('allh').textContent=ok?`${fmt(x,m)} ${A[2]} noutras unidades`:'Outras unidades';
   const row=u=>`<button type="button" data-u="${u[0]}"><span>${u[1]}</span><b>${ok?fmt(conv(x,a,u[0]),m):'—'} ${u[2]}</b></button>`,rest=c.u.filter(u=>u[0]!==a&&u[0]!==b);
@@ -351,25 +357,21 @@ $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
-$('iv').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
 $('pm').onchange=e=>{S.pc.m=e.target.value;draw()};
-for(const[i,k]of[['pa','a'],['pb','b']]){
-  $(i).oninput=e=>{S.pc[k]=e.target.value;draw()};
-  $(i).onfocus=()=>edit(i,S.pc[k]);
-  $(i).onblur=()=>paint(i,S.pc[k]);
-  $(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
-cash('val',()=>S.cat==='moeda',()=>S.val,v=>S.val=v);
-cash('iv',()=>true,()=>S.iv.v,v=>S.iv.v=v);
-$('val').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('neg').onclick=()=>{const t=S.val.trim();S.val=/^[-−]/.test(t)?t.slice(1):'-'+t;$('val').value=S.val;draw()};
+const flip=cash('val',{set:v=>S.val=v,leave:()=>paint('val',S.val)});
+cash('iv',{set:v=>S.iv.v=v,leave:()=>paint('iv',S.iv.v)});
+for(const[i,k]of[['pa','a'],['pb','b']])cash(i,{set:v=>S.pc[k]=v,leave:()=>paint(i,S.pc[k])});
+// A taxa de câmbio leva 5 casas decimais, ou 8 quando é muito pequena.
+cash('own',{dec:()=>conv(1,...pair())<.01?8:5,leave:ownVal,set:v=>{const[a,b]=pair(),n=parse(v);delete S.own[a+b];delete S.own[b+a];if(n>0)S.own[a+b]=n}});
+$('neg').onclick=()=>{
+  if(document.activeElement===$('val'))return flip();
+  const t=S.val.trim();S.val=/^[-−]/.test(t)?t.slice(1):'-'+t;draw()};
 $('from').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n,n===b?a:b)};
 $('to').onchange=e=>{const[a,b]=pair(),n=e.target.value;setPair(n===a?b:a,n)};
 $('swap').onclick=()=>{const[a,b]=pair();setPair(b,a)};
 const openRest=o=>{$('rest').hidden=!o;$('others').setAttribute('aria-expanded',o)};
 $('others').onclick=$('list').onclick=()=>{openRest($('rest').hidden);draw()};
 $('rest').onclick=e=>{const t=e.target.closest('button');if(t){openRest(false);setPair(pair()[0],t.dataset.u);scrollTo({top:0,behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})}};
-$('own').oninput=e=>{const[a,b]=pair(),v=parse(e.target.value);delete S.own[a+b];delete S.own[b+a];if(v>0)S.own[a+b]=v;draw(true)};
-$('own').onblur=ownVal;
 $('reset').onclick=()=>{const[a,b]=pair();delete S.own[a+b];delete S.own[b+a];draw()};
 $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
