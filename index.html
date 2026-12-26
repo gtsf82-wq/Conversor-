@@ -24,20 +24,19 @@ h2{font-size:18px;margin:0 0 8px}
 </style></head><body>
 <style>
 header{position:sticky;top:0;z-index:2;background:var(--field);color:#fff;padding-block:calc(14px + env(safe-area-inset-top,0px)) 16px}
-html{scroll-padding-top:calc(230px + env(safe-area-inset-top,0px))}
+html{scroll-padding-top:calc(210px + env(safe-area-inset-top,0px))}
 @media(max-height:480px){header{position:static}html{scroll-padding-top:0}}
 header :focus-visible{outline-color:#fff}
 h1{font-size:17px;font-weight:600;margin:0 0 10px}
 #eq{font-size:19px;margin:0;overflow-wrap:anywhere}
 #res{display:block;font-size:clamp(28px,var(--fs,14vw),68px);font-weight:700;line-height:1.1;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:27px}
 #rate{margin:0;font-size:15px}
-#copy{flex:none;min-height:44px;padding:0 18px;border:0;border-radius:22px;background:#fff;color:#0b46b8;font-weight:600}
 </style>
 <header><div class="in">
 <h1>Conversor</h1>
 <div aria-live="polite"><p id="eq"></p><output id="res"></output></div>
-<div class="foot"><p id="rate"></p><button id="copy" type="button">Copiar</button></div>
+<div class="foot"><p id="rate"></p></div>
 </div></header>
 
 <style>
@@ -234,10 +233,9 @@ function units(){
 // Valores a partir de 1 ficam com 2 casas, como nos preços.
 const pf=n=>{const x=Math.round((n+Math.sign(n)*1e-9)*100)/100;
   return Math.abs(n)<1||Math.abs(n)>=1e15?fmt(n):nf({minimumFractionDigits:Number.isInteger(x)?0:2,maximumFractionDigits:2}).format(x)};
-const show=(eq,res,rate,ok)=>{
+const show=(eq,res,rate)=>{
   $('eq').textContent=eq;$('res').textContent=res;$('rate').textContent=rate;
-  $('res').style.setProperty('--fs',Math.min(14,150/res.length)+'vw');
-  $('copy').disabled=$('copy').hidden=!ok};
+  $('res').style.setProperty('--fs',Math.min(14,150/res.length)+'vw');};
 function drawPct(){
   const q=P.find(x=>x[0]===S.pc.m)||P[0],[m,,la,lb,calc,txt,extra,isPct]=q,a=parse(S.pc.a),b=parse(S.pc.b);
   $('pm').value=m;$('pal').textContent=la;$('pbl').textContent=lb;
@@ -247,7 +245,7 @@ function drawPct(){
   else if(m==='var'&&a===0)err='O valor inicial tem de ser diferente de zero.';
   $('msg').textContent=err;$('msg').hidden=!err;
   const ok=!err&&!isNaN(a)&&!isNaN(b),v=ok?calc(a,b):0;
-  show(ok?txt(fmt(a),fmt(b)):'Escreve os dois valores',ok?(m==='var'&&v>0?'+':'')+(isPct?fmt(v)+'%':pf(v)):'—',ok&&extra?extra(a,b):'',ok);
+  show(ok?txt(fmt(a),fmt(b)):'Escreve os dois valores',ok?(m==='var'&&v>0?'+':'')+(isPct?fmt(v)+'%':pf(v)):'—',ok&&extra?extra(a,b):'');
   const f=ok&&m==='of';
   $('fin').hidden=!f;
   if(f){const t=b*a/100;$('fl').textContent=`Com desconto de ${fmt(a)}%`;$('fd').textContent=pf(b-t);$('gl').textContent=`Com aumento de ${fmt(a)}%`;$('gd').textContent=pf(b+t)}
@@ -260,7 +258,7 @@ function drawIva(){
   const v=ok?r2(x):0,net=add?v:r2(v*100/(100+IVA)),tax=add?r2(v*IVA/100):r2(v-net),all=r2(net+tax);
   $('im').value=add?'add':'sub';
   $('msg').textContent=bad?'Escreve só números, por exemplo 12,5.':'';$('msg').hidden=!bad;
-  show(ok?(add?`${e(v)} + IVA =`:`${e(v)} sem IVA =`):'Escreve um valor',ok?e(add?all:net):'—',ok?`IVA: ${e(tax)}`:'',ok);
+  show(ok?(add?`${e(v)} + IVA =`:`${e(v)} sem IVA =`):'Escreve um valor',ok?e(add?all:net):'—',ok?`IVA: ${e(tax)}`:'');
   [net,tax,all].forEach((n,i)=>$('i'+(i+1)).textContent=ok?e(n):'—');
   save()}
 
@@ -277,7 +275,6 @@ function draw(keepOwn){
   $('eq').textContent=ok?fmt(x,m)+' '+A[2]+' =':'Escreve um valor';
   $('res').textContent=r;
   $('res').style.setProperty('--fs',Math.min(14,150/r.length)+'vw');
-  $('copy').disabled=!ok;$('copy').hidden=!ok;
   const linear=c.id!=='temp'&&c.id!=='cons';
   $('rate').textContent=linear&&a!==b?`1 ${A[2]} = ${fmt(conv(1,a,b))} ${B[2]}`:'';
   if(m){
@@ -319,11 +316,6 @@ $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
 document.addEventListener('visibilitychange',()=>{if(stale())refresh()});
 window.addEventListener('online',()=>{if(stale())refresh()});
-let timer;
-$('copy').onclick=async()=>{
-  let t='Copiado';
-  try{await navigator.clipboard.writeText($('res').textContent)}catch{t='Não deu para copiar'}
-  $('copy').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('copy').textContent='Copiar',1500)};
 
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
