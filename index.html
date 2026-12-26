@@ -197,23 +197,20 @@ const SRC=[
   ['mercado','https://api.coinbase.com/v2/exchange-rates?currency=EUR',j=>j.data.currency==='EUR'&&j.data.rates],
   ['5min','https://fxapi.app/api/EUR.json',j=>j.base==='EUR'&&Date.now()-Date.parse(j.timestamp)<36e5*72&&j.rates,j=>Date.parse(j.timestamp)],
   ['diária','https://open.er-api.com/v6/latest/EUR',j=>j.base_code==='EUR'&&j.rates]];
-let fx=null,busy=false,failed=false;
+let fx=null,busy=false;
 const useFx=d=>{
   const u=C[0].u;
   if(!d||!d.t||!u.every(x=>x[0]==='EUR'||+d.r?.[x[0]]>0&&isFinite(d.r[x[0]])))return false;
   for(const x of u)x[3]=x[0]==='EUR'?1:1/+d.r[x[0]];
   fx=d;return true};
 try{useFx(JSON.parse(localStorage.getItem(FX)))}catch{}
+const FONTE={mercado:'Coinbase','5min':'fxapi.app','diária':'ExchangeRate-API'};
 const note=()=>{
-  const when=fx&&new Date(fx.q||fx.t).toLocaleString('pt-PT',{day:'numeric',month:'long',hour:'2-digit',minute:'2-digit'});
-  $('src').textContent=(busy&&!fx?'A obter as taxas do mercado…':
-    fx?(fx.s==='diária'?'Taxas diárias obtidas a ':fx.q?'Taxas de mercado de ':'Taxas de mercado obtidas a ')+when+'.'+(failed?' Não foi possível atualizar agora.':fx.s==='mercado'?' Atualizam a cada minuto.':fx.s==='5min'?' Atualizam a cada 5 minutos.':''):
-    'Sem acesso às taxas em tempo real. A usar as do BCE de 24 de dezembro de 2026.')+' O teu banco pode cobrar comissões.';
+  $('src').textContent=fx?new Date(fx.q||fx.t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' · Fonte: '+FONTE[fx.s]:'24/12/2026 · Fonte: BCE';
   $('upd').disabled=busy};
 async function refresh(){
   if(busy)return;
   busy=true;note();
-  let ok=false;
   for(const[s,url,get,at]of SRC){
     const ctl=new AbortController(),k=setTimeout(()=>ctl.abort(),8000);
     try{
@@ -222,10 +219,10 @@ async function refresh(){
       const j=await q.json(),all=get(j),r={};
       for(const x of C[0].u)r[x[0]]=+all[x[0]];
       const d={s,t:Date.now(),q:at?at(j):0,r};
-      if(useFx(d)){ok=true;try{localStorage.setItem(FX,JSON.stringify(d))}catch{}break}
+      if(useFx(d)){try{localStorage.setItem(FX,JSON.stringify(d))}catch{}break}
     }catch{}finally{clearTimeout(k)}
   }
-  busy=false;failed=!ok;note();
+  busy=false;note();
   if(S.cat==='moeda')draw(document.activeElement===$('own'))}
 const stale=()=>!document.hidden&&S.cat==='moeda'&&(!fx||Date.now()-fx.t>=EVERY-1000);
 
