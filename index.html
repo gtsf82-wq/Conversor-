@@ -100,12 +100,14 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 
 <style>
 #money{margin-top:16px;padding:14px;border-radius:12px;background:var(--box);font-size:15px}
-#money p{margin:0 0 10px}
+#money p{margin:0 0 4px}
+#last{font-variant-numeric:tabular-nums}
 #money input{background:var(--bg)}
 #upd,#reset{flex:none;padding:0;border:0;background:none;color:var(--blue);min-height:44px;font-weight:600}
 </style>
 <section id="money" hidden>
-<p id="src" role="status"></p>
+<p id="src"></p>
+<p id="last" hidden></p>
 <div class="row"><button id="upd" type="button">Atualizar agora</button></div>
 <label for="own" id="ownl"></label>
 <div class="row"><input id="own" type="text" inputmode="decimal" autocomplete="off"><button id="reset" type="button">Repor taxa</button></div>
@@ -207,6 +209,9 @@ try{useFx(JSON.parse(localStorage.getItem(FX)))}catch{}
 const FONTE={mercado:'Coinbase','5min':'fxapi.app','diária':'ExchangeRate-API'};
 const note=()=>{
   $('src').textContent=fx?new Date(fx.q||fx.t).toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'})+' · Fonte: '+FONTE[fx.s]:'24/12/2026 · Fonte: BCE';
+  $('last').hidden=!fx;
+  if(fx){const d=new Date(fx.t),day=d.toDateString()===new Date().toDateString()?'':d.toLocaleDateString('pt-PT',{day:'2-digit',month:'2-digit',year:'numeric'})+', ';
+    $('last').textContent='Última atualização: '+day+d.toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit',second:'2-digit'})}
   $('upd').disabled=busy};
 async function refresh(){
   if(busy)return;
