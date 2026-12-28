@@ -173,7 +173,7 @@ const $=i=>document.getElementById(i),page=document.querySelector('main');
 const inv=k=>[x=>k/x,x=>k/x];
 const eur=(c,n,r)=>[c,n,c,1/r];
 const C=[
-['moeda','Moeda','EUR','USD',[eur('EUR','Euro',1),eur('USD','Dólar americano',1.0695),eur('GBP','Libra esterlina',.83718),eur('BRL','Real brasileiro',6.0418),eur('CHF','Franco suíço',.9249),eur('JPY','Iene japonês',173.21),eur('CNY','Yuan chinês',7.1433),eur('CAD','Dólar canadiano',1.5362),eur('AUD','Dólar australiano',1.6412),eur('NZD','Dólar neozelandês',1.9855),eur('SEK','Coroa sueca',11.238),eur('NOK','Coroa norueguesa',10.664),eur('DKK','Coroa dinamarquesa',7.4748),eur('ISK','Coroa islandesa',135.8),eur('PLN','Zlóti polaco',4.4243),eur('CZK','Coroa checa',24.493),eur('HUF','Forint húngaro',365.58),eur('RON','Leu romeno',5.3489),eur('TRY','Lira turca',55.1905),eur('ILS','Shekel israelita',3.5323),eur('INR','Rupia indiana',99.3505),eur('IDR','Rupia indonésia',19709.66),eur('KRW','Won sul-coreano',1427.52),eur('HKD','Dólar de Hong Kong',8.3825),eur('SGD','Dólar de Singapura',1.3894),eur('THB','Baht tailandês',36.267),eur('MYR','Ringgit malaio',4.4481),eur('PHP','Peso filipino',68.56),eur('MXN','Peso mexicano',21.322),eur('ZAR','Rand sul-africano',18.9841)]],
+['moeda','Moeda','EUR','USD',[eur('EUR','Euro',1),eur('USD','Dólar americano',1.0695),eur('GBP','Libra esterlina',.83718),eur('BRL','Real brasileiro',6.0418),eur('CVE','Escudo cabo-verdiano',110.265),eur('CHF','Franco suíço',.9249),eur('JPY','Iene japonês',173.21),eur('CNY','Yuan chinês',7.1433),eur('CAD','Dólar canadiano',1.5362),eur('AUD','Dólar australiano',1.6412),eur('NZD','Dólar neozelandês',1.9855),eur('SEK','Coroa sueca',11.238),eur('NOK','Coroa norueguesa',10.664),eur('DKK','Coroa dinamarquesa',7.4748),eur('ISK','Coroa islandesa',135.8),eur('PLN','Zlóti polaco',4.4243),eur('CZK','Coroa checa',24.493),eur('HUF','Forint húngaro',365.58),eur('RON','Leu romeno',5.3489),eur('TRY','Lira turca',55.1905),eur('ILS','Shekel israelita',3.5323),eur('INR','Rupia indiana',99.3505),eur('IDR','Rupia indonésia',19709.66),eur('KRW','Won sul-coreano',1427.52),eur('HKD','Dólar de Hong Kong',8.3825),eur('SGD','Dólar de Singapura',1.3894),eur('THB','Baht tailandês',36.267),eur('MYR','Ringgit malaio',4.4481),eur('PHP','Peso filipino',68.56),eur('MXN','Peso mexicano',21.322),eur('ZAR','Rand sul-africano',18.9841)]],
 ['pct','Percentagem','','',[]],
 ['iva','IVA 23%','','',[]],
 ['afo','Aforro','','',[]],
@@ -252,7 +252,7 @@ const cash=(id,{set,leave,dec=()=>2})=>{
     v.preventDefault();add()});
   e.oninput=()=>{c=e.value.replace(/\D/g,'');add()};
   return()=>{neg=!neg;add()}};
-const symbol=c=>{try{return new Intl.NumberFormat('pt-PT',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value}catch{return c}};
+const symbol=c=>{try{return new Intl.NumberFormat('pt-PT',{style:'currency',currency:c,currencyDisplay:'narrowSymbol'}).formatToParts(0).find(p=>p.type==='currency').value.replace(/[\u200b-\u200f\s]/g,'')||c}catch{return c}};
 const sup=n=>String(n).replace(/./g,c=>c==='-'?'⁻':'⁰¹²³⁴⁵⁶⁷⁸⁹'[c]);
 const fmt=(n,money)=>{
   if(!isFinite(n))return'—';
@@ -271,7 +271,10 @@ const SRC=[
   ['5min','https://fxapi.app/api/EUR.json',j=>j.base==='EUR'&&Date.now()-Date.parse(j.timestamp)<36e5*72&&j.rates,j=>Date.parse(j.timestamp)],
   ['diária','https://open.er-api.com/v6/latest/EUR',j=>j.base_code==='EUR'&&j.rates]];
 let fx=null,busy=false;
+// O escudo cabo-verdiano tem paridade fixa com o euro, por isso não segue a cotação de mercado.
+const FIXO={CVE:110.265};
 const useFx=d=>{
+  if(d?.r)Object.assign(d.r,FIXO);
   const u=C[0].u;
   if(!d||!d.t||!u.every(x=>x[0]==='EUR'||+d.r?.[x[0]]>0&&isFinite(d.r[x[0]])))return false;
   for(const x of u)x[3]=x[0]==='EUR'?1:1/+d.r[x[0]];
@@ -293,7 +296,7 @@ async function refresh(){
       const q=await fetch(url,{signal:ctl.signal});
       if(!q.ok)throw 0;
       const j=await q.json(),all=get(j),r={};
-      for(const x of C[0].u)r[x[0]]=+all[x[0]];
+      for(const x of C[0].u)r[x[0]]=FIXO[x[0]]??+all[x[0]];
       const d={s,t:Date.now(),q:at?at(j):0,r};
       if(useFx(d)){try{localStorage.setItem(FX,JSON.stringify(d))}catch{}break}
     }catch{}finally{clearTimeout(k)}
