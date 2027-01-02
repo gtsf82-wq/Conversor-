@@ -10,7 +10,7 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>Conversor de unidades</title>
 <meta name="claude:search" content="Conversor de unidades e moedas em português, pensado para o telemóvel. A pessoa escolhe a categoria (moeda, comprimento, peso, temperatura, volume, percentagem, IVA a 23%, Certificados de Aforro, combustível e outras), escreve um valor e vê o resultado em grande num campo azul, com a lista das equivalências por baixo. As taxas de câmbio atualizam a cada minuto quando a página tem acesso à internet. Também conhecido como calculadora de conversão ou unit converter.">
-<link rel="stylesheet" href="style.css?v=07532532">
+<link rel="stylesheet" href="style.css?v=393d74d8">
 </head><body>
 <header><div class="in">
 <h1>Conversor</h1>
@@ -95,7 +95,7 @@
 <div class="top"><h2 id="pkt">Escolher posto</h2><button id="pkx" class="link" type="button">Fechar</button></div>
 <input id="pq" type="search" autocomplete="off" enterkeyhint="search" aria-label="Procurar posto" placeholder="Localidade, nome ou morada">
 <div id="pbr" role="group" aria-label="Marca"></div>
-<div class="ord" role="group" aria-label="Ordenar"><button type="button" id="o1" data-o="near">Mais perto</button><button type="button" id="o2" data-o="cheap">Mais barato</button></div>
+<div class="ord" role="group" aria-label="Ordenar"><button type="button" id="o1" data-o="near">Mais perto</button><button type="button" id="o2" data-o="cheap">Mais barato</button><button type="button" id="o3" data-o="fav">Favoritos</button></div>
 <p id="pst" role="status"></p>
 <div id="plist"></div>
 </section>
@@ -142,7 +142,7 @@ const P=[
 ['ratio','Que percentagem é','Parte','Total',(a,b)=>a/b*100,(a,b)=>`${a} de ${b} é`,null,1],
 ['var','Variação entre dois valores','Valor inicial','Valor final',(a,b)=>(b-a)/Math.abs(a)*100,(a,b)=>`De ${a} para ${b}`,(a,b)=>`Diferença: ${b>a?'+':''}${fmt(b-a)}`,1]];
 S.fu={...FUEL0};
-const load=d=>{if(d&&typeof d==='object')S={...S,...d,pairs:{...d.pairs},own:{...d.own},pc:{...S.pc,...d.pc},iv:{...S.iv,...d.iv},af:{...S.af,...d.af},fu:{...FUEL0,...d.fu}}};
+const load=d=>{if(d&&typeof d==='object')S={...S,...d,pairs:{...d.pairs},own:{...d.own},pc:{...S.pc,...d.pc},iv:{...S.iv,...d.iv},af:{...S.af,...d.af},fu:{...FUEL0,...d.fu}};if(S.pm==='fav'){S.pm='';S.po='fav'}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
@@ -508,25 +508,26 @@ const STAR='<svg width="24" height="24" viewBox="0 0 24 24" stroke="currentColor
 const flipFav=id=>{S.fav=isFav(id)?S.fav.filter(x=>x!==id):[...(Array.isArray(S.fav)?S.fav:[]),id];save();return isFav(id)};
 const star=(e,name,on)=>{e.setAttribute('aria-pressed',on);e.setAttribute('aria-label',`${name}: favorito`)};
 function drawPk(note){
-  const g=S.fu.g,d=cached(g),near=S.po==='near'&&here,txt=$('pq').value.trim(),w=fold(txt).split(/\s+/).filter(Boolean);
-  $('o1').setAttribute('aria-pressed',S.po==='near');$('o2').setAttribute('aria-pressed',S.po!=='near');
+  const g=S.fu.g,d=cached(g),favs=S.po==='fav',near=(S.po==='near'||favs)&&here,txt=$('pq').value.trim(),w=fold(txt).split(/\s+/).filter(Boolean);
+  $('o1').setAttribute('aria-pressed',S.po==='near');$('o2').setAttribute('aria-pressed',S.po!=='near'&&!favs);$('o3').setAttribute('aria-pressed',favs);
   for(const e of $('pbr').children)e.setAttribute('aria-pressed',e.dataset.m===(S.pm||''));
   const own=txt?`<button type="button" class="ps" data-own="1"><span>Usar “${esc(txt)}”<small>Escrever o preço à mão</small></span></button>`:'';
   if(!d){$('pst').textContent=note||'A carregar os postos…';$('plist').innerHTML=(note?'<button type="button" class="link" data-again="1">Tentar de novo</button>':'')+own;return}
-  const favs=S.pm==='fav';
-  let a=d.a.filter(x=>(!S.pm||(favs?isFav(x[0]):x[10][0]===S.pm))&&w.every(k=>x[9].includes(k))).map(x=>[x,here&&x[8]?km2(here,x[8]):Infinity,favs?-1:zona(x)]);
+  let a=d.a.filter(x=>(!favs||isFav(x[0]))&&(!S.pm||x[10][0]===S.pm)&&w.every(k=>x[9].includes(k))).map(x=>[x,here&&x[8]?km2(here,x[8]):Infinity,favs?-1:zona(x)]);
   a.sort((x,y)=>x[2]-y[2]||(near?x[1]-y[1]||x[0][6]-y[0][6]:x[0][6]-y[0][6]||x[1]-y[1]));
   const t=new Date(d.t);
   $('pst').textContent=note||(S.po==='near'&&!here?'A obter a localização… Para já, do mais barato ao mais caro.':'')||`${fix(a.length,0)} ${a.length===1?'posto':'postos'} · ${(GAS.find(z=>z[0]===g)||['',''])[1]} · Fonte: DGEG, ${t.toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
-  $('plist').innerHTML=a.slice(0,shown).map(([x,k,z],i)=>(z<0||i&&a[i-1][2]===z?'':`<h3>${ZONAS[z]}</h3>`)+`<div class="pr"><button type="button" class="ps" data-s="${+x[0]}"><span>${esc(label(x))}<small>${esc([x[4],x[3]].filter(Boolean).join(', '))}</small></span><b>${fix(x[6],3)} €<small>${k<Infinity?fix(k,1)+' km':esc(x[7].split('-').reverse().join('/'))}</small></b></button><button type="button" class="fv" data-f="${+x[0]}" aria-pressed="${isFav(x[0])}" aria-label="${esc(label(x))}: favorito">${STAR}</button></div>`).join('')+(a.length>shown?'<button type="button" class="link" data-more="1">Mostrar mais</button>':'')+own+(a.length?'':favs?`<p class="note">${!S.fav?.length?'Ainda não tens favoritos. Escolhe “Todas” e toca na estrela de um posto.':w.length?'Nenhum favorito encontrado com essa pesquisa.':'Nenhum dos teus favoritos tem preço para este combustível.'}</p>`:'<p class="note">Nenhum posto encontrado. Se for de outra marca, da Madeira ou dos Açores, escreve o nome na pesquisa.</p>')}
+  $('plist').innerHTML=a.slice(0,shown).map(([x,k,z],i)=>(z<0||i&&a[i-1][2]===z?'':`<h3>${ZONAS[z]}</h3>`)+`<div class="pr"><button type="button" class="ps" data-s="${+x[0]}"><span>${esc(label(x))}<small>${esc([x[4],x[3]].filter(Boolean).join(', '))}</small></span><b>${fix(x[6],3)} €<small>${k<Infinity?fix(k,1)+' km':esc(x[7].split('-').reverse().join('/'))}</small></b></button><button type="button" class="fv" data-f="${+x[0]}" aria-pressed="${isFav(x[0])}" aria-label="${esc(label(x))}: favorito">${STAR}</button></div>`).join('')+(a.length>shown?'<button type="button" class="link" data-more="1">Mostrar mais</button>':'')+own+(a.length?'':favs?`<p class="note">${!S.fav?.length?'Ainda não tens favoritos. Toca na estrela de um posto em “Mais perto” ou “Mais barato”.':w.length||S.pm?'Nenhum favorito corresponde a essa marca ou pesquisa.':'Nenhum dos teus favoritos tem preço para este combustível.'}</p>`:'<p class="note">Nenhum posto encontrado. Se for de outra marca, da Madeira ou dos Açores, escreve o nome na pesquisa.</p>')}
 const locate=()=>{
-  if(!navigator.geolocation){S.po='cheap';return drawPk('A localização não está disponível. A mostrar os mais baratos.')}
-  if(!here)$('pst').textContent='A obter a localização…';
-  navigator.geolocation.getCurrentPosition(g=>{here=[g.coords.latitude,g.coords.longitude];drawPk()},()=>{if(!here){S.po='cheap';drawPk('Sem acesso à localização. A mostrar os mais baratos.')}},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
+  // Nos favoritos a localização só serve para os ordenar: sem ela, ficam do mais barato ao mais caro.
+  const no=t=>{if(!here&&S.po==='near'){S.po='cheap';drawPk(t+' A mostrar os mais baratos.')}};
+  if(!navigator.geolocation)return no('A localização não está disponível.');
+  if(!here&&S.po==='near')$('pst').textContent='A obter a localização…';
+  navigator.geolocation.getCurrentPosition(g=>{here=[g.coords.latitude,g.coords.longitude];drawPk()},()=>no('Sem acesso à localização.'),{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
 const fillPk=async force=>{const g=S.fu.g,d=await loadPosts(g,force);if(!$('pk').hidden&&S.fu.g===g)drawPk(d||cached(g)?'':'Não foi possível carregar os postos.')};
 const closePk=()=>{draw();$('pk').hidden=true;page.inert=false;$('fsb').focus({preventScroll:true})};
-$('fsb').onclick=()=>{$('pk').hidden=false;page.inert=true;shown=40;$('pq').value='';drawPk();$('plist').scrollTop=0;fillPk();if(S.po==='near')locate()};
-$('pbr').innerHTML=[['','Todas'],['fav','★ Favoritos'],...MARCAS].map(m=>`<button type="button" data-m="${m[0]}">${m[1]}</button>`).join('');
+$('fsb').onclick=()=>{$('pk').hidden=false;page.inert=true;shown=40;$('pq').value='';drawPk();$('plist').scrollTop=0;fillPk();if(S.po!=='cheap')locate()};
+$('pbr').innerHTML=[['','Todas'],...MARCAS].map(m=>`<button type="button" data-m="${m[0]}">${m[1]}</button>`).join('');
 $('pbr').onclick=e=>{const m=e.target.dataset.m;if(m===undefined)return;S.pm=m;shown=40;drawPk();$('plist').scrollTop=0;save()};
 $('ffv').innerHTML=STAR;
 $('ffv').onclick=()=>{if(S.fu.sid){flipFav(S.fu.sid);draw()}};
@@ -534,7 +535,7 @@ $('pkx').onclick=closePk;
 $('pk').onkeydown=e=>{if(e.key==='Escape')closePk()};
 $('pq').oninput=()=>{shown=40;drawPk();$('plist').scrollTop=0};
 $('pq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
-$('pk').querySelector?.('.ord')?.addEventListener('click',e=>{const o=e.target.dataset.o;if(!o)return;S.po=o;shown=40;drawPk();$('plist').scrollTop=0;save();if(o==='near')locate()});
+$('pk').querySelector?.('.ord')?.addEventListener('click',e=>{const o=e.target.dataset.o;if(!o)return;S.po=o;shown=40;drawPk();$('plist').scrollTop=0;save();if(o!=='cheap')locate()});
 $('plist').onclick=e=>{
   const b=e.target.closest('button');if(!b)return;
   // Ao tirar a estrela, o posto fica à vista até a lista mudar, para poderes voltar atrás.
