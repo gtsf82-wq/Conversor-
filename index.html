@@ -9,7 +9,7 @@
 <link rel="icon" type="image/svg+xml" href="icon.svg">
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>Conversor de unidades</title>
-<meta name="claude:search" content="Conversor de unidades e moedas em português, pensado para o telemóvel. A pessoa escolhe a categoria (moeda, comprimento, peso, temperatura, volume, percentagem, IVA a 23%, Certificados de Aforro e outras), escreve um valor e vê o resultado em grande num campo azul, com a lista das equivalências por baixo. As taxas de câmbio atualizam a cada minuto quando a página tem acesso à internet. Também conhecido como calculadora de conversão ou unit converter.">
+<meta name="claude:search" content="Conversor de unidades e moedas em português, pensado para o telemóvel. A pessoa escolhe a categoria (moeda, comprimento, peso, temperatura, volume, percentagem, IVA a 23%, Certificados de Aforro, combustível e outras), escreve um valor e vê o resultado em grande num campo azul, com a lista das equivalências por baixo. As taxas de câmbio atualizam a cada minuto quando a página tem acesso à internet. Também conhecido como calculadora de conversão ou unit converter.">
 <style>
 :root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f1a);--ink:light-dark(#10131c,#f2f4fa);--soft:light-dark(#5a6072,#a5adc2);--line:light-dark(#dfe2ea,#2a3146);--field:light-dark(#0b57e3,#0c3fa6);--blue:light-dark(#0b57e3,#8db4ff);--box:light-dark(#f1f3f8,#171d2d)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
@@ -62,12 +62,35 @@ main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-ins
 #cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
 .val{margin-top:20px}
 .pc .val,.pc .conv{display:none}
-#pct,#iva,#afo{margin-top:20px}
-#apb{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
-#apb span:first-child{flex:1;font-weight:600}
-#apt,#apb svg{flex:none;color:var(--blue);font-size:15px}
-#apb svg{transition:transform .2s}
-#apb[aria-expanded=true] svg{transform:rotate(180deg)}
+#pct,#iva,#afo,#fuel{margin-top:20px}
+.rows{border-radius:14px;background:var(--box);padding:0 14px;margin-bottom:16px}
+.rows>div{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line)}
+.rows>div:last-child{border:0}
+.rows>div:focus-within{box-shadow:inset 0 -2px var(--blue)}
+.rows label{flex:none;margin:0;font-size:16px;color:var(--ink)}
+.rows input,.rows select{flex:1;height:54px;padding:0;border:0;border-radius:0;background:none;outline:0;text-align:end;font-size:18px;font-variant-numeric:tabular-nums}
+.rows select{text-align-last:end}
+.rows input::placeholder{color:var(--soft);opacity:.7}
+.rows span{flex:none;color:var(--soft)}
+.rows select{font-size:16px}
+.rows #fq{min-width:84px}
+.rows #fu{flex:0 1 auto;width:auto;border-inline-start:1px solid var(--line);padding-inline-start:10px;height:34px}
+.rows input[type=date],.rows input[type=time]{flex:none;width:auto;-webkit-appearance:none;appearance:none;height:38px;padding:0 10px;border-radius:10px;background:var(--bg);font-size:16px}
+.rows label[for=fdt],.rows label[for=fh]{flex:1}
+.link{border:0;background:none;color:var(--blue);min-height:44px;padding:0;font-weight:600}
+#fsave{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--field);color:#fff;font-size:17px;font-weight:600}
+#fmsg{margin:10px 0 0;font-size:15px;min-height:24px;color:var(--soft)}
+#fmsg.bad{color:light-dark(#b3261e,#ff9c94)}
+#fuel .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
+#fhist .rec{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
+#fhist small{display:block;font-size:14px;color:var(--soft)}
+#fhist .more{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
+#fhist .more p{flex-basis:100%;display:block;margin:0;padding:4px 0;border:0;overflow-wrap:anywhere}
+.fold{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
+.fold span:first-child{flex:1;font-weight:600}
+#apt,#fht,.fold svg{flex:none;color:var(--blue);font-size:15px}
+.fold svg{transition:transform .2s}
+.fold[aria-expanded=true] svg{transform:rotate(180deg)}
 #apr{margin-top:4px}
 #apr small{display:block;font-size:14px;color:var(--soft)}
 #apr .off{opacity:.5}
@@ -124,8 +147,29 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 </div>
 <p class="note" id="afn"></p>
 <div class="fin"><h2>Resumo</h2><p><span>Juros da taxa base</span><b id="a5"></b></p><p><span>Prémio de permanência</span><b id="a6"></b></p><p><span>Total de juros brutos</span><b id="a1"></b></p><p><span>IRS (28%)</span><b id="a2"></b></p><p><span>Juros líquidos</span><b id="a3"></b></p><p><span>Rendimento líquido por ano</span><b id="a4"></b></p></div>
-<div class="fin"><button id="apb" type="button" aria-expanded="false" aria-controls="apr"><span>Prémio de permanência</span><span id="apt"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="apr" hidden></div></div>
+<div class="fin"><button id="apb" class="fold" type="button" aria-expanded="false" aria-controls="apr"><span>Prémio de permanência</span><span id="apt"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="apr" hidden></div></div>
 <p class="note">Estimativa para a Série F, com a taxa base sempre igual e o prémio de permanência incluído. Depois de subscreveres, a taxa é revista de três em três meses.</p>
+</section>
+<section id="fuel" hidden>
+<div class="rows">
+<div><label for="fk">Quilometragem</label><input id="fk" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done"><span>km</span></div>
+<div><label for="fg">Combustível</label><select id="fg"></select></div>
+<div><label for="fq">Quantidade</label><input id="fq" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0,00"><select id="fu" aria-label="Unidade da quantidade"></select></div>
+<div><label for="fp">Preço</label><input id="fp" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0,000"><span id="fpu"></span></div>
+<div><label for="ft">Valor total</label><input id="ft" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0,00"><span>€</span></div>
+</div>
+<div class="rows">
+<div><label for="fs">Posto</label><input id="fs" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" placeholder="Nome do posto" list="fsl"><datalist id="fsl"></datalist></div>
+<div><span id="floc" style="flex:1;color:var(--ink)"></span><button id="flb" class="link" type="button"></button></div>
+<div><label for="fc">Comentário</label><input id="fc" type="text" autocomplete="off" enterkeyhint="done" maxlength="200" placeholder="Opcional"></div>
+<div><label for="fdt">Data</label><input id="fdt" type="date"></div>
+<div><label for="fh">Hora</label><input id="fh" type="time"></div>
+</div>
+<button id="fsave" type="button">Guardar</button>
+<p id="fmsg" role="status"></p><button id="fundo" class="link" type="button" hidden></button>
+<div class="fin"><h2>Resumo</h2><p><span>Distância desde o último</span><b id="f1"></b></p><p><span>Consumo</span><b id="f2"></b></p><p><span>Custo por 100 km</span><b id="f3"></b></p></div>
+<p class="note">O consumo supõe que enches o depósito de cada vez.</p>
+<div class="fin"><button id="fhb" class="fold" type="button" aria-expanded="false" aria-controls="fhist"><span>Abastecimentos</span><span id="fht"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button><div id="fhist" hidden></div></div>
 </section>
 <label class="val" for="val">Valor</label>
 <div class="row conv"><div class="fld"><input id="val" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" aria-describedby="sym"><span id="sym"></span></div><button id="neg" type="button" aria-label="Trocar o sinal">±</button></div>
@@ -177,6 +221,7 @@ const C=[
 ['pct','Percentagem','','',[]],
 ['iva','IVA 23%','','',[]],
 ['afo','Aforro','','',[]],
+['fuel','Combustível','','',[]],
 ['comp','Comprimento','km','mi',[['mm','Milímetro','mm',.001],['cm','Centímetro','cm',.01],['m','Metro','m',1],['km','Quilómetro','km',1000],['in','Polegada','pol',.0254],['ft','Pé','pés',.3048],['yd','Jarda','jd',.9144],['mi','Milha','mi',1609.344],['nmi','Milha náutica','M',1852]]],
 ['peso','Peso','kg','lb',[['mg','Miligrama','mg',1e-6],['g','Grama','g',.001],['kg','Quilograma','kg',1],['t','Tonelada','t',1000],['oz','Onça','oz',.028349523125],['lb','Libra','lb',.45359237],['st','Stone','st',6.35029318]]],
 ['temp','Temperatura','C','F',[['C','Celsius','°C',x=>x+273.15,x=>x-273.15],['F','Fahrenheit','°F',x=>(x+459.67)*5/9,x=>x*9/5-459.67],['K','Kelvin','K',1]]],
@@ -192,7 +237,8 @@ const C=[
 ].map(([id,name,a,b,u])=>({id,name,a,b,u}));
 
 const KEY='conversor-v1';
-let S={cat:'moeda',val:'100',pairs:{},own:{},pc:{m:'of',a:'20',b:'50'},iv:{m:'add',v:'100'},af:{v:'1000',q:20}};
+let S={cat:'moeda',val:'100',pairs:{},own:{},pc:{m:'of',a:'20',b:'50'},iv:{m:'add',v:'100'},af:{v:'1000',q:20},fu:{}};
+const FUEL0={km:'',g:'g95',q:'',u:'l',p:'',t:'',ord:[],st:'',cm:'',d:null,h:null,loc:null,id:null};
 // Certificados de Aforro, Série F. A taxa de cada mês vem do ficheiro aforro.json; esta é a de reserva.
 const AF={taxa:2.5,mes:'2026-12',max:2.5,irs:28};
 // Prémio de permanência: [do ano, ao ano, pontos percentuais]
@@ -205,7 +251,8 @@ const P=[
 ['inc','Aumento','Aumento (%)','Valor',(a,b)=>b+b*a/100,(a,b)=>`${b} + ${a}% =`,(a,b)=>`Aumenta ${pf(b*a/100)}`],
 ['ratio','Que percentagem é','Parte','Total',(a,b)=>a/b*100,(a,b)=>`${a} de ${b} é`,null,1],
 ['var','Variação entre dois valores','Valor inicial','Valor final',(a,b)=>(b-a)/Math.abs(a)*100,(a,b)=>`De ${a} para ${b}`,(a,b)=>`Diferença: ${b>a?'+':''}${fmt(b-a)}`,1]];
-const load=d=>{if(d&&typeof d==='object')S={...S,...d,pairs:{...d.pairs},own:{...d.own},pc:{...S.pc,...d.pc},iv:{...S.iv,...d.iv},af:{...S.af,...d.af}}};
+S.fu={...FUEL0};
+const load=d=>{if(d&&typeof d==='object')S={...S,...d,pairs:{...d.pairs},own:{...d.own},pc:{...S.pc,...d.pc},iv:{...S.iv,...d.iv},af:{...S.af,...d.af},fu:{...FUEL0,...d.fu}}};
 try{load(JSON.parse(localStorage.getItem(KEY)))}catch{}
 const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch{}};
 
@@ -308,9 +355,9 @@ const stale=()=>!document.hidden&&S.cat==='moeda'&&(!fx||Date.now()-fx.t>=EVERY-
 const open=o=>{$('cats').hidden=!o;$('pick').setAttribute('aria-expanded',o);$('moret').textContent=o?'Fechar':`Mais ${C.length-1} opções`};
 function units(){
   $('cur').textContent=cat().name;
-  const pc=S.cat==='pct',iv=S.cat==='iva',af=S.cat==='afo';
-  document.querySelector('main').classList.toggle('pc',pc||iv||af);
-  $('pct').hidden=!pc;$('rate').className=pc||iv||af?'pc-rate':'';$('all').hidden=pc||iv||af;$('afo').hidden=!af;$('iva').hidden=!iv;
+  const pc=S.cat==='pct',iv=S.cat==='iva',af=S.cat==='afo',fu=S.cat==='fuel';
+  document.querySelector('main').classList.toggle('pc',pc||iv||af||fu);
+  $('pct').hidden=!pc;$('rate').className=pc||iv||af||fu?'pc-rate':'';$('all').hidden=pc||iv||af||fu;$('fuel').hidden=!fu;$('afo').hidden=!af;$('iva').hidden=!iv;
   const c=cat(),[a,b]=pair(),o=c.u.map(u=>`<option value="${u[0]}">${u[1]} (${u[2]})</option>`).join('');
   $('from').innerHTML=o;$('to').innerHTML=o;$('from').value=a;$('to').value=b;
   for(const e of $('cats').children)e.setAttribute('aria-pressed',e.dataset.c===c.id);
@@ -372,6 +419,58 @@ function drawAf(){
   $('afn').textContent=`Taxa de ${new Date(+AF.mes.slice(0,4),+AF.mes.slice(5)-1,1).toLocaleDateString('pt-PT',{month:'long',year:'numeric'})} · Fonte: IGCP`;
   save()}
 
+// Combustível: preço, quantidade e total completam-se entre si; os registos ficam neste telemóvel.
+const GAS=[['g95','Gasolina simples 95'],['g95e','Gasolina especial 95'],['g98','Gasolina 98'],['d','Gasóleo simples'],['de','Gasóleo especial'],['gpl','GPL Auto']];
+const VOL=[['l','Litros','L',1],['us','Galões (EUA)','gal',3.785411784],['uk','Galões (RU)','gal',4.54609]];
+const RK='conversor-abastecimentos';
+let recs=[],undo=null,sel=null;
+const readRecs=()=>{try{const a=JSON.parse(localStorage.getItem(RK));recs=Array.isArray(a)?a.filter(x=>x&&x.id&&x.km>0&&x.l>0&&x.t>=0&&x.dt):[]}catch{recs=[]}};
+const keepRecs=a=>{try{localStorage.setItem(RK,JSON.stringify(a));recs=a;return true}catch{return false}};
+readRecs();
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
+const dot=(n,d)=>n>0&&isFinite(n)?n.toFixed(d).replace('.',','):'';
+const fix=(n,d)=>nf({minimumFractionDigits:d,maximumFractionDigits:d}).format(n);
+const two=n=>String(n).padStart(2,'0');
+const stamp=()=>{const n=new Date();return[`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}`,`${two(n.getHours())}:${two(n.getMinutes())}`]};
+const before=(km,id)=>recs.filter(x=>x.id!==id&&x.km<km).sort((a,b)=>b.km-a.km)[0];
+// Dos três valores, conta os dois últimos que foram escritos e calcula o que falta.
+const DEC={q:2,p:3,t:2};
+function derive(k){
+  const F=S.fu;
+  if(k)F.ord=[...F.ord.filter(x=>x!==k),k].slice(-2);
+  if(F.ord.length<2)return;
+  const o=['q','p','t'].find(x=>!F.ord.includes(x)),q=parse(F.q),p=parse(F.p),t=parse(F.t);
+  F[o]=dot(o==='t'?q*p:o==='q'?t/p:t/q,DEC[o])}
+const box=(id,raw,d)=>{const e=$(id),n=parse(raw);if(document.activeElement!==e)e.value=n>0?fix(n,d):''};
+const plain=(id,v)=>{const e=$(id);if(document.activeElement!==e)e.value=v};
+function drawFuel(){
+  const F=S.fu,v=VOL.find(x=>x[0]===F.u)||VOL[0],km=parse(F.km)||0,q=parse(F.q)||0,p=parse(F.p)||0,t=parse(F.t)||0,now=stamp();
+  $('msg').hidden=true;
+  box('fk',F.km,0);box('fq',F.q,2);box('fp',F.p,3);box('ft',F.t,2);
+  const top=recs.reduce((m,x)=>Math.max(m,x.id===F.id?0:x.km),0);
+  $('fk').placeholder=fix(top,0);
+  $('fg').value=F.g;$('fu').value=v[0];$('fpu').textContent=`€ por ${v[2]}`;
+  plain('fs',F.st);plain('fc',F.cm);plain('fdt',F.d||now[0]);plain('fh',F.h||now[1]);
+  $('floc').textContent=F.loc?'Localização guardada':'Localização';$('flb').textContent=F.loc?'Remover':'Usar a atual';
+  $('fsave').textContent=F.id?'Guardar alterações':'Guardar';
+  const ok=q>0&&t>0,prev=before(km,F.id),dist=km&&prev?km-prev.km:0,use=dist&&q?q*v[3]/dist*100:0;
+  show(ok?`${fix(q,2)} ${v[2]} × ${fix(p,3)} € =`:'Escreve dois dos três valores',ok?fix(t,2)+' €':'—',use?`Consumo: ${fix(use,1)} l/100 km`:'');
+  $('f1').textContent=dist?fix(dist,0)+' km':'—';$('f2').textContent=use?fix(use,1)+' l/100 km':'—';$('f3').textContent=dist&&t?fix(t/dist*100,2)+' €':'—';
+  $('fsl').innerHTML=[...new Set(recs.map(x=>x.st).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
+  $('fht').textContent=$('fhist').hidden?(recs.length?`Ver ${recs.length}`:'Nenhum'):'Fechar';
+  drawRecs();save()}
+function drawRecs(){
+  const a=[...recs].sort((x,y)=>y.dt.localeCompare(x.dt)||y.km-x.km);
+  if(!a.length){$('fhist').innerHTML='<p>Ainda não guardaste nenhum abastecimento.</p>';return}
+  const byKm=[...recs].sort((x,y)=>x.km-y.km),dist=byKm[byKm.length-1].km-byKm[0].km;
+  const avg=dist?byKm.slice(1).reduce((s,x)=>s+x.l,0)/dist*100:0;
+  $('fhist').innerHTML=`<p><span>Total gasto</span><b>${fix(recs.reduce((s,x)=>s+x.t,0),2)} €</b></p><p><span>Consumo médio</span><b>${avg?fix(avg,1)+' l/100 km':'—'}</b></p>`+a.map(x=>{
+    const pr=before(x.km,x.id),c=pr?x.l/(x.km-pr.km)*100:0,[y,m,d]=x.dt.slice(0,10).split('-');
+    const g=(GAS.find(z=>z[0]===x.g)||['',''])[1];
+    return`<button type="button" class="rec" data-r="${esc(x.id)}" aria-expanded="${sel===x.id}"><span>${esc(`${d}/${m}/${y}`)}${x.st?' · '+esc(x.st):''}<small>${fix(x.l,2)} L · ${fix(x.t/x.l,3)} €/L${c?` · ${fix(c,1)} l/100 km`:''}</small></span><b>${fix(x.t,2)} €</b></button>`+(sel===x.id?`<div class="more"><p><small>${esc(g)} · ${fix(x.km,0)} km · ${esc(x.dt.slice(11))}${x.cm?' · '+esc(x.cm):''}</small></p><button type="button" class="link" data-e="${esc(x.id)}">Editar</button><button type="button" class="link" data-x="${esc(x.id)}">Apagar</button>${x.loc?`<a class="link" style="line-height:44px" target="_blank" rel="noopener" href="https://maps.apple.com/?ll=${+x.loc[0]},${+x.loc[1]}&q=${encodeURIComponent(x.st||'Posto')}">Ver no mapa</a>`:''}</div>`:'')}).join('')}
+const say=(t,bad)=>{$('fmsg').textContent=t;$('fmsg').className=bad?'bad':''};
+const offer=(t,f)=>{undo=f;$('fundo').textContent=t;$('fundo').hidden=!f};
+
 // O IVA é arredondado ao cêntimo, para as três parcelas baterem certo.
 function drawIva(){
   const x=parse(S.iv.v),add=S.iv.m!=='sub',bad=S.iv.v.trim()&&isNaN(x),ok=!isNaN(x);
@@ -391,6 +490,7 @@ function draw(){
   if(S.cat==='pct')return drawPct();
   if(S.cat==='iva')return drawIva();
   if(S.cat==='afo')return drawAf();
+  if(S.cat==='fuel')return drawFuel();
   const c=cat(),[a,b]=pair(),A=unit(a),B=unit(b),m=c.id==='moeda',x=parse(S.val);
   paint('val',S.val);$('sym').textContent=m?symbol(a):A[2];
   let err='';
@@ -422,6 +522,49 @@ $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 $('pick').onclick=()=>open($('cats').hidden);
 $('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
+$('fg').innerHTML=GAS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
+$('fu').innerHTML=VOL.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
+const touch=()=>{say('');offer('',null)};
+cash('fk',{dec:()=>0,set:v=>{S.fu.km=v;touch()},leave:()=>box('fk',S.fu.km,0)});
+for(const[i,k]of[['fq','q'],['fp','p'],['ft','t']])cash(i,{dec:()=>DEC[k],set:v=>{S.fu[k]=v;derive(k);touch()},leave:()=>box(i,S.fu[k],DEC[k])});
+$('fg').onchange=e=>{S.fu.g=e.target.value;draw()};
+$('fu').onchange=e=>{S.fu.u=e.target.value;draw()};
+for(const[i,k]of[['fs','st'],['fc','cm']]){$(i).oninput=e=>{S.fu[k]=e.target.value;save()};$(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
+for(const[i,k]of[['fdt','d'],['fh','h']])$(i).onchange=e=>{S.fu[k]=e.target.value||null;draw()};
+$('flb').onclick=()=>{
+  if(S.fu.loc){S.fu.loc=null;return draw()}
+  if(!navigator.geolocation)return say('A localização não está disponível aqui.',true);
+  say('A obter a localização…');
+  navigator.geolocation.getCurrentPosition(g=>{S.fu.loc=[+g.coords.latitude.toFixed(5),+g.coords.longitude.toFixed(5)];say('');draw()},()=>say('Não foi possível obter a localização. Confirma a permissão nas Definições.',true),{enableHighAccuracy:true,timeout:12000})};
+$('fsave').onclick=()=>{
+  derive();
+  const F=S.fu,v=VOL.find(x=>x[0]===F.u)||VOL[0],km=parse(F.km)||0,q=parse(F.q)||0,t=parse(F.t)||0,now=stamp();
+  if(!km)return say('Falta a quilometragem atual.',true);
+  if(!q||!t)return say('Faltam valores: escreve dois entre quantidade, preço e total.',true);
+  if(recs.some(x=>x.id!==F.id&&x.km===km))return say('Já tens um abastecimento com esta quilometragem.',true);
+  const dt=`${F.d||now[0]}T${F.h||now[1]}`;
+  if(recs.some(x=>x.id!==F.id&&(x.dt<dt&&x.km>km||x.dt>dt&&x.km<km)))return say('A quilometragem não bate certo com a data dos outros abastecimentos.',true);
+  const old=recs,x={id:F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),km,g:F.g,l:q*v[3],q,u:v[0],t,st:F.st.trim(),cm:F.cm.trim(),dt,loc:F.loc};
+  if(!keepRecs([...recs.filter(y=>y.id!==x.id),x]))return say('Não foi possível guardar neste telemóvel.',true);
+  const edit=!!F.id;S.fu={...FUEL0,g:F.g,u:F.u};
+  offer('Anular',()=>{if(keepRecs(old)){S.fu=F;say('')}});
+  say(edit?'Alterações guardadas.':'Abastecimento guardado.');draw()};
+$('fundo').onclick=()=>{const f=undo;offer('',null);f?.();draw()};
+$('fhb').onclick=()=>{const o=$('fhist').hidden;$('fhist').hidden=!o;$('fhb').setAttribute('aria-expanded',o);draw()};
+$('fhist').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  const{r,e:ed,x:del}=b.dataset;
+  if(r)sel=sel===r?null:r;
+  if(ed){
+    const y=recs.find(z=>z.id===ed),w=VOL.find(z=>z[0]===y.u)||VOL[0];
+    S.fu={...FUEL0,id:y.id,km:String(y.km),g:y.g,u:w[0],q:dot(y.q,2),t:dot(y.t,2),p:dot(y.t/y.q,3),ord:['q','t'],st:y.st,cm:y.cm,d:y.dt.slice(0,10),h:y.dt.slice(11),loc:y.loc};
+    sel=null;say('A editar este abastecimento.');offer('Cancelar edição',()=>{S.fu={...FUEL0,g:y.g,u:y.u};say('')});page.scrollTo({top:0})}
+  if(del){
+    const old=recs;
+    if(keepRecs(recs.filter(z=>z.id!==del))){if(S.fu.id===del)S.fu={...FUEL0};sel=null;say('Abastecimento apagado.');offer('Anular',()=>{keepRecs(old);say('')});$('fsave').scrollIntoView({block:'center'})}
+    else say('Não foi possível apagar.',true)}
+  draw()};
+setInterval(()=>{if(S.cat==='fuel'&&!document.hidden&&!S.fu.d&&!S.fu.h){const n=stamp();plain('fdt',n[0]);plain('fh',n[1])}},20000);
 $('afq').innerHTML=[[1,'3 meses'],[2,'6 meses'],...Array.from({length:15},(_,i)=>[(i+1)*4,i?`${i+1} anos`:'1 ano'])].map(o=>`<option value="${o[0]}">${o[1]}</option>`).join('');
 const openPr=o=>{$('apr').hidden=!o;$('apb').setAttribute('aria-expanded',o);$('apt').textContent=o?'Fechar':'Ver por ano'};
 openPr(false);
