@@ -78,6 +78,13 @@ main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-ins
 #pk .ord [aria-pressed=true]{background:var(--field);color:#fff}
 #pst{flex:none;margin:8px 0;font-size:14px;color:var(--soft)}
 #plist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:none;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#plist .pr{display:flex;align-items:center;border-bottom:1px solid var(--line)}
+#plist .pr .ps{flex:1;min-width:0;border:0}
+.fv{flex:none;width:44px;min-height:44px;margin-inline-end:-10px;padding:0;border:0;background:none;color:var(--blue);display:grid;place-items:center}
+.fv[hidden]{display:none}
+#plist .fv{margin:0;width:48px;min-height:48px}
+.fv svg{fill:none}
+.fv[aria-pressed=true] svg{fill:currentColor}
 #plist .ps{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
 #plist small{display:block;font-size:14px;color:var(--soft)}
 #plist b{flex:none;text-align:end;font-size:18px;font-variant-numeric:tabular-nums}
@@ -135,4 +142,4 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 #others[aria-expanded=true] svg{transform:rotate(180deg)}
 #rest{border-top:1px solid var(--line)}
 #plist h3{margin:0;padding:14px 0 6px;font-size:16px;color:var(--blue)}
-#plist .ps+h3{padding-top:26px}
+#plist .pr+h3{padding-top:26px}
