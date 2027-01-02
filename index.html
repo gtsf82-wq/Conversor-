@@ -10,39 +10,8 @@
 <link rel="apple-touch-icon" sizes="180x180" href="icon-180.png">
 <title>Conversor de unidades</title>
 <meta name="claude:search" content="Conversor de unidades e moedas em português, pensado para o telemóvel. A pessoa escolhe a categoria (moeda, comprimento, peso, temperatura, volume, percentagem, IVA a 23%, Certificados de Aforro, combustível e outras), escreve um valor e vê o resultado em grande num campo azul, com a lista das equivalências por baixo. As taxas de câmbio atualizam a cada minuto quando a página tem acesso à internet. Também conhecido como calculadora de conversão ou unit converter.">
-<style>
-:root{color-scheme:light dark;--bg:light-dark(#fff,#0b0f1a);--ink:light-dark(#10131c,#f2f4fa);--soft:light-dark(#5a6072,#a5adc2);--line:light-dark(#dfe2ea,#2a3146);--field:light-dark(#0b57e3,#0c3fa6);--blue:light-dark(#0b57e3,#8db4ff);--box:light-dark(#f1f3f8,#171d2d)}
-:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
-*{box-sizing:border-box;min-width:0}
-[hidden]{display:none!important}
-html{height:100%;overflow:hidden;background:var(--bg)}
-body{margin:0;position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:16px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,"Segoe UI",sans-serif;overflow-x:clip}
-button,input,select{font:inherit;color:inherit}
-button{cursor:pointer;touch-action:manipulation}
-:focus-visible{outline:3px solid var(--blue);outline-offset:2px}
-.in{max-width:640px;margin:auto;padding-left:max(20px,env(safe-area-inset-left,0px));padding-right:max(20px,env(safe-area-inset-right,0px))}
-h2{font-size:18px;margin:0 0 8px}
-@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
-</style></head><body>
-<style>
-header{position:relative;flex:none;z-index:2;background:var(--field);color:#fff;padding-block:calc(14px + env(safe-area-inset-top,0px)) 16px}
-@media(max-height:480px){body{display:block;overflow-y:auto}}
-header :focus-visible{outline-color:#fff}
-html,body,main{overscroll-behavior-y:none}
-#drop{position:absolute;top:calc(100% - 1px);left:50%;margin-left:-60px;overflow:visible;pointer-events:none;visibility:hidden}
-#drop path{fill:var(--field)}
-#drop circle{fill:none;stroke:#fff;stroke-width:2.5;stroke-linecap:round;stroke-dasharray:28 44;opacity:0;transform-box:fill-box;transform-origin:center}
-#drop.on{visibility:visible}
-#drop.spin circle{opacity:1;animation:volta .8s linear infinite}
-main.snap{transition:transform .35s cubic-bezier(.3,1.3,.5,1)}
-@keyframes volta{to{transform:rotate(360deg)}}
-h1{font-size:17px;font-weight:600;margin:0 0 10px}
-#eq{font-size:19px;margin:0;overflow-wrap:anywhere}
-#eq,#rate,#res{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#res{--h:clamp(28px,14vw,68px);display:block;height:calc(var(--h)*1.15);line-height:calc(var(--h)*1.15);font-size:clamp(16px,var(--fs,14vw),68px);font-weight:700;letter-spacing:-.02em;margin:4px 0 6px;font-variant-numeric:tabular-nums}
-.foot{display:flex;align-items:center;justify-content:space-between;gap:12px;height:28px}
-#rate{margin:0;font-size:15px}
-</style>
+<link rel="stylesheet" href="style.css?v=38f423a8">
+</head><body>
 <header><div class="in">
 <h1>Conversor</h1>
 <div aria-live="polite"><p id="eq"></p><output id="res"></output></div>
@@ -51,95 +20,6 @@ h1{font-size:17px;font-weight:600;margin:0 0 10px}
 <svg id="drop" width="120" height="110" viewBox="0 0 120 110" aria-hidden="true"><path/><circle cx="60" cy="0" r="7"/></svg>
 </header>
 
-<style>
-main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-inset-right,0px),calc(50% - 300px)) calc(40px + env(safe-area-inset-bottom,0px)) max(20px,env(safe-area-inset-left,0px),calc(50% - 300px))}
-@media(max-height:480px){main{overflow:visible}}
-#pick{display:flex;align-items:center;justify-content:space-between;gap:12px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
-#cur{font-size:18px;font-weight:600}
-#more{display:flex;align-items:center;gap:6px;flex:none;color:var(--blue);font-size:15px}
-#more svg{transition:transform .2s}
-#pick[aria-expanded=true] svg{transform:rotate(180deg)}
-#cats{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}
-.val{margin-top:20px}
-.pc .val,.pc .conv{display:none}
-#pct,#iva,#afo,#fuel{margin-top:20px}
-.rows{border-radius:14px;background:var(--box);padding:0 14px;margin-bottom:16px}
-.rows>div{display:flex;align-items:center;gap:8px;min-height:56px;border-bottom:1px solid var(--line)}
-.rows>div:last-child{border:0}
-.rows>div:focus-within{box-shadow:inset 0 -2px var(--blue)}
-.rows label{flex:none;margin:0;font-size:16px;color:var(--ink)}
-.rows input,.rows select{flex:1;height:54px;padding:0;border:0;border-radius:0;background:none;outline:0;text-align:end;font-size:18px;font-variant-numeric:tabular-nums}
-.rows select{text-align-last:end}
-.rows input::placeholder{color:var(--soft);opacity:.7}
-.rows span{flex:none;color:var(--soft)}
-.rows select{font-size:16px}
-.rows #fq{min-width:84px}
-.rows #fu{flex:0 1 auto;width:auto;border-inline-start:1px solid var(--line);padding-inline-start:10px;height:34px}
-.rows input[type=date],.rows input[type=time]{flex:none;width:auto;-webkit-appearance:none;appearance:none;height:38px;padding:0 10px;border-radius:10px;background:var(--bg);font-size:16px}
-.rows label[for=fdt],.rows label[for=fh]{flex:1}
-.link{border:0;background:none;color:var(--blue);min-height:44px;padding:0;font-weight:600}
-#fsave{width:100%;min-height:52px;border:0;border-radius:14px;background:var(--field);color:#fff;font-size:17px;font-weight:600}
-#fmsg{margin:10px 0 0;font-size:15px;min-height:24px;color:var(--soft)}
-#fmsg.bad{color:light-dark(#b3261e,#ff9c94)}
-#fuel .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
-#fsb{flex:1;min-height:54px;padding:0;border:0;background:none;text-align:end;color:var(--blue);font-size:16px;overflow-wrap:anywhere}
-#pk{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) max(20px,env(safe-area-inset-right,0px),calc(50% - 300px)) 0 max(20px,env(safe-area-inset-left,0px),calc(50% - 300px))}
-#pk .top{display:flex;align-items:center;justify-content:space-between;min-height:56px}
-#pk h2{margin:0}
-#pq{flex:none;font-size:17px}
-#pbr{flex:none;display:flex;gap:8px;margin:10px -20px 0;padding:0 20px;overflow-x:auto;scrollbar-width:none}
-#pbr::-webkit-scrollbar{display:none}
-#pbr button{flex:none;min-height:44px;padding:0 15px;border:0;border-radius:22px;background:var(--box)}
-#pbr [aria-pressed=true]{background:var(--field);color:#fff;font-weight:600}
-#pk .ord{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:10px 0 0;border-radius:14px;background:var(--box)}
-#pk .ord button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:600}
-#pk .ord [aria-pressed=true]{background:var(--field);color:#fff}
-#pst{flex:none;margin:8px 0;font-size:14px;color:var(--soft)}
-#plist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:none;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
-#plist .ps{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
-#plist small{display:block;font-size:14px;color:var(--soft)}
-#plist b{flex:none;text-align:end;font-size:18px;font-variant-numeric:tabular-nums}
-#plist b small{font-weight:400}
-#fhist .rec{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
-#fhist small{display:block;font-size:14px;color:var(--soft)}
-#fhist .more{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
-#fhist .more p{flex-basis:100%;display:block;margin:0;padding:4px 0;border:0;overflow-wrap:anywhere}
-.fold{display:flex;align-items:center;gap:6px;width:100%;min-height:52px;padding:0 14px;border:0;border-radius:12px;background:var(--box);text-align:start}
-.fold span:first-child{flex:1;font-weight:600}
-#apt,#fht,.fold svg{flex:none;color:var(--blue);font-size:15px}
-.fold svg{transition:transform .2s}
-.fold[aria-expanded=true] svg{transform:rotate(180deg)}
-#apr{margin-top:4px}
-#apr small{display:block;font-size:14px;color:var(--soft)}
-#apr .off{opacity:.5}
-#afo .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
-#afo .lab{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
-#aft{display:flex;align-items:center;height:52px;font-size:24px;font-weight:600;font-variant-numeric:tabular-nums}
-#iva input{font-size:24px;font-weight:600}
-#iva .gap{margin-top:14px}
-#im{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;border-radius:14px;background:var(--box)}
-#im button{min-height:46px;border:0;border-radius:10px;background:none;font-weight:600}
-#im [aria-pressed=true]{background:var(--field);color:#fff}
-.fin{margin-top:28px}
-.fin p{display:flex;justify-content:space-between;gap:14px;margin:0;padding:12px 0;border-bottom:1px solid var(--line)}
-.fin b{font-size:18px;text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-.pc-rate{font-size:18px!important;font-weight:600}
-.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:14px}
-#pct input{font-size:22px;font-weight:600}
-#cats button{min-height:44px;padding:0 15px;border:0;border-radius:22px;background:var(--box)}
-#cats [aria-pressed=true]{background:var(--field);color:#fff;font-weight:600}
-label{display:block;font-size:14px;color:var(--soft);margin-bottom:4px}
-.row{display:flex;gap:8px}
-input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box);padding:0 14px}
-.fld{display:flex;align-items:center;flex:1;height:52px;border:1px solid var(--line);border-radius:12px;background:var(--box)}
-.fld input{flex:1;height:50px;border:0;background:none;outline:0;font-size:24px;font-weight:600}
-.fld span{flex:none;padding-right:14px;color:var(--soft);font-size:18px;font-weight:600}
-.fld:focus-within{outline:3px solid var(--blue);outline-offset:2px}
-#neg{flex:none;width:56px;border:1px solid var(--line);border-radius:12px;background:var(--box);font-size:20px}
-.units{display:grid;grid-template-columns:minmax(0,1fr) 48px minmax(0,1fr);gap:8px;align-items:end;margin-top:14px}
-#swap{height:52px;border:0;border-radius:12px;background:none;color:var(--blue);display:grid;place-items:center}
-#msg{color:light-dark(#b3261e,#ff9c94);margin:8px 0 0}
-</style>
 <main>
 <button id="pick" type="button" aria-expanded="false" aria-controls="cats"><span id="cur"></span><span id="more"><span id="moret"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></span></button>
 <div id="cats" role="group" aria-label="O que queres converter" hidden></div>
@@ -183,7 +63,7 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div><label for="fdt">Data</label><input id="fdt" type="date"></div>
 <div><label for="fh">Hora</label><input id="fh" type="time"></div>
 </div>
-<p class="note" id="fsrc" style="margin:-6px 0 14px"></p>
+<div id="fpl" class="fin" hidden><h2>Preços neste posto</h2><p class="note" id="fpt" role="status"></p><div id="fpg"></div><button id="fpr" class="link" type="button" hidden>Tentar de novo</button><p class="note">Fonte: DGEG. Confirma o preço na bomba.</p></div>
 <button id="fsave" type="button">Guardar</button>
 <p id="fmsg" role="status"></p><button id="fundo" class="link" type="button" hidden></button>
 <div class="fin"><h2>Resumo</h2><p><span>Distância desde o último</span><b id="f1"></b></p><p><span>Consumo</span><b id="f2"></b></p><p><span>Custo por 100 km</span><b id="f3"></b></p></div>
@@ -199,13 +79,6 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div><label for="to">Para</label><select id="to"></select></div>
 </div>
 
-<style>
-#money{margin-top:16px;padding:14px;border-radius:12px;background:var(--box);font-size:15px}
-#money p{margin:0 0 4px}
-#last{font-variant-numeric:tabular-nums}
-#money input{background:var(--bg)}
-#upd,#reset{flex:none;padding:0;border:0;background:none;color:var(--blue);min-height:44px;font-weight:600}
-</style>
 <section id="money" hidden>
 <p id="src"></p>
 <p id="last" hidden></p>
@@ -214,16 +87,6 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div class="row"><input id="own" type="text" inputmode="numeric" autocomplete="off"><button id="reset" type="button">Repor taxa</button></div>
 </section>
 
-<style>
-#all{margin-top:28px}
-#list button,#rest button{display:flex;justify-content:space-between;align-items:baseline;gap:14px;width:100%;min-height:50px;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
-#list b,#rest b{text-align:end;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
-#list button{color:var(--blue);font-weight:600}
-#others{display:flex;align-items:center;justify-content:space-between;width:100%;min-height:50px;padding:0;border:0;background:none;color:var(--blue);font-size:15px}
-#others svg{transition:transform .2s}
-#others[aria-expanded=true] svg{transform:rotate(180deg)}
-#rest{border-top:1px solid var(--line)}
-</style>
 <section id="all"><h2 id="allh"></h2><div id="list"></div>
 <button id="others" type="button" aria-expanded="false" aria-controls="rest"><span id="otherst"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div id="rest" hidden></div></section>
@@ -462,7 +325,7 @@ const stamp=()=>{const n=new Date();return[`${n.getFullYear()}-${two(n.getMonth(
 const before=(km,id)=>recs.filter(x=>x.id!==id&&x.km<km).sort((a,b)=>b.km-a.km)[0];
 // Postos e preços oficiais da DGEG (Portugal continental), por tipo de combustível.
 const DGEG='https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos?idMarca=&idTipoPosto=&idDistrito=&idsMunicipios=&qtdPorPagina=6000&pagina=1&idsTiposComb=';
-const TIPO={g95:3201,g95e:3205,g98:3400,g98e:3405,d:2101,de:2105,gpl:1120},PKEY='conversor-postos-',FRESH=2*36e5;
+const TIPO={g95:3201,g95e:3205,g98:3400,g98e:3405,d:2101,de:2105,gpl:1120},PKEY='conversor-postos-',FRESH=9e5;
 const posts={},loading={};
 const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
 // Só estas marcas entram na lista. A Cepsa passou a chamar-se Moeve, mas ainda há postos com o nome antigo.
@@ -494,15 +357,45 @@ function loadPosts(g,force){
       return posts[g]=index(d)
     }catch{return null}finally{clearTimeout(k);delete loading[g]}})()}
 const perUnit=n=>n*(VOL.find(x=>x[0]===S.fu.u)||VOL[0])[3];
-// Preço do posto escolhido; não mexe no preço se já escreveste a quantidade e o total.
-async function pricePost(){
-  const F=S.fu,g=F.g;if(!F.sid)return;
-  const d=await loadPosts(g);if(S.fu!==F||F.g!==g||!F.sid)return;
-  const x=d?.a.find(y=>y[0]===F.sid),typed=F.ord.includes('q')&&F.ord.includes('t')&&parse(F.q)>0&&parse(F.t)>0;
-  if(typed||(F.ord.includes('p')&&!F.pa&&parse(F.p)>0))return draw();
-  if(x){F.p=dot(perUnit(x[6]),3);F.pa=true;F.pd=x[7];derive('p')}
-  else{if(F.pa){F.p='';F.pa=false;F.pd='';derive('p')}say(d?'Este posto não tem preço para este combustível.':'Não foi possível carregar os preços. Podes escrever o preço.',true)}
+// Preços de um só posto, pedidos à DGEG no momento: {t, p:{combustível:[preço, data]}}
+const POSTO='https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/GetDadosPosto?f=json&id=',live={},asking={},fail={};
+let typedP=0;
+function askPost(id){
+  return asking[id]??=(async()=>{
+    const ctl=new AbortController(),k=setTimeout(()=>ctl.abort(),12000);
+    try{
+      const q=await fetch(POSTO+id,{signal:ctl.signal,cache:'no-store'});if(!q.ok)throw 0;
+      const l=(await q.json()).resultado?.Combustiveis;if(!Array.isArray(l))throw 0;
+      const p={};
+      for(const x of l){
+        const g=GAS.find(z=>z[1]===String(x.TipoCombustivel).trim()),n=parse(String(x.Preco).split('€')[0]);
+        if(g&&n>0&&n<20)p[g[0]]=[n,String(x.DataAtualizacao||'')]}
+      fail[id]=false;return live[id]={t:Date.now(),p}
+    }catch{fail[id]=true;return null}finally{clearTimeout(k);delete asking[id]}})()}
+// Mostra logo o último preço conhecido e troca-o pelo atual quando a DGEG responde.
+// pick: o posto ou o combustível acabou de ser escolhido, por isso o preço do posto substitui o que lá estava.
+async function pricePost(pick){
+  const F=S.fu,g=F.g,id=F.sid;if(!id||F.id)return draw();
+  const both=()=>F.ord.includes('q')&&F.ord.includes('t')&&parse(F.q)>0&&parse(F.t)>0,n0=typedP;
+  const mine=()=>both()||(pick?typedP!==n0:F.ord.includes('p')&&!F.pa&&parse(F.p)>0);
+  const put=x=>{if(x){F.p=dot(perUnit(x[0]),3);F.pa=true;F.pd=x[1].slice(0,10);derive('p')}else if(F.pa||pick){F.p='';F.pa=false;F.pd='';derive()}};
+  const old=live[id]?.p[g]||(x=>x&&[x[6],x[7]])(cached(g)?.a.find(y=>y[0]===id));
+  const wait=askPost(id);
+  if(pick&&!mine())put(old);
+  draw();
+  const d=await wait;if(S.fu!==F||F.g!==g||F.sid!==id)return;
+  if(both()){if(pick)say('Mantive a quantidade e o total que escreveste. Toca num preço do posto para o usar.')}
+  else if(!mine()&&d){put(d.p[g]);if(!d.p[g])say('Este posto não tem preço para este combustível.',true)}
   draw()}
+const usePrice=g=>{const F=S.fu,x=live[F.sid]?.p[g];if(!x)return;F.g=g;F.p=dot(perUnit(x[0]),3);F.pa=true;F.pd=x[1].slice(0,10);derive('p');touch();draw()};
+function drawLive(){
+  const F=S.fu,id=F.sid,d=live[id],on=id&&!F.id;
+  $('fpl').hidden=!on;if(!on)return;
+  const v=VOL.find(x=>x[0]===F.u)||VOL[0],a=d?GAS.filter(g=>d.p[g[0]]):[];
+  $('fpt').textContent=d?(fail[id]?'Sem ligação à DGEG. Preços das ':'Atualizado às ')+new Date(d.t).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'}):asking[id]?'A obter os preços atuais…':fail[id]?'Não foi possível obter os preços atuais.':'';
+  $('fpr').hidden=!fail[id]||!!asking[id];
+  $('fpg').innerHTML=a.map(([g,n])=>{const[x,t]=d.p[g],[y,m,e]=t.slice(0,10).split('-');return`<button type="button" data-g="${g}" aria-pressed="${g===F.g}"><span>${n}<small>${e?esc(`Desde ${e}/${m}/${y}`):''}</small></span><b>${fix(perUnit(x),3)} €/${v[2]}</b></button>`}).join('')+(d&&!a.length?'<p class="note">Este posto não comunicou preços à DGEG.</p>':'')}
+const freshPrice=age=>{const F=S.fu;if(S.cat==='fuel'&&F.sid&&!F.id&&!document.hidden&&Date.now()-(live[F.sid]?.t||0)>age)return pricePost()};
 // Dos três valores, conta os dois últimos que foram escritos e calcula o que falta.
 const DEC={q:2,p:3,t:2};
 function derive(k){
@@ -521,8 +414,7 @@ function drawFuel(){
   $('fk').placeholder=fix(top,0);
   $('fg').value=F.g;$('fu').value=v[0];$('fpu').textContent=`€ por ${v[2]}`;
   $('fsb').textContent=F.st||'Selecionar posto';$('flr').hidden=!!F.sid;
-  const day=F.pd?F.pd.split('-').reverse().join('/'):'';
-  $('fsrc').textContent=F.pa&&F.p?`Preço comunicado à DGEG em ${day}. Confirma-o na bomba.`:'';$('fsrc').hidden=!(F.pa&&F.p);
+  drawLive();
   plain('fc',F.cm);plain('fdt',F.d||now[0]);plain('fh',F.h||now[1]);
   $('floc').textContent=F.loc?'Localização guardada':'Localização';$('flb').textContent=F.loc?'Remover':'Usar a atual';
   $('fsave').textContent=F.id?'Guardar alterações':'Guardar';
@@ -588,19 +480,21 @@ function draw(){
   save()}
 
 const setPair=(a,b)=>{S.pairs[S.cat]=[a,b];units();draw()};
-const start=d=>{load(d);$('val').value=S.val;$('pa').value=S.pc.a;$('pb').value=S.pc.b;$('iv').value=S.iv.v;units();draw()};
+const start=d=>{load(d);$('val').value=S.val;$('pa').value=S.pc.a;$('pb').value=S.pc.b;$('iv').value=S.iv.v;units();draw();freshPrice(0)};
 $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 
 $('pick').onclick=()=>open($('cats').hidden);
-$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(i==='fuel')loadPosts(S.fu.g);if(stale())refresh()}};
+$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(i==='fuel'){if(S.fu.sid)freshPrice(3e4);else loadPosts(S.fu.g)}if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('fg').innerHTML=GAS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
 $('fu').innerHTML=VOL.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
 const touch=()=>{say('');offer('',null)};
 cash('fk',{dec:()=>0,set:v=>{S.fu.km=v;touch()},leave:()=>box('fk',S.fu.km,0)});
-for(const[i,k]of[['fq','q'],['fp','p'],['ft','t']])cash(i,{dec:()=>DEC[k],set:v=>{S.fu[k]=v;if(k==='p'){S.fu.pa=false;S.fu.pd=''}derive(k);if(S.fu.ord.includes('q')&&S.fu.ord.includes('t')){S.fu.pa=false;S.fu.pd=''}touch()},leave:()=>box(i,S.fu[k],DEC[k])});
-$('fg').onchange=e=>{S.fu.g=e.target.value;say('');draw();if(S.fu.sid)pricePost();else loadPosts(S.fu.g)};
-$('fu').onchange=e=>{S.fu.u=e.target.value;draw();if(S.fu.pa)pricePost()};
+for(const[i,k]of[['fq','q'],['fp','p'],['ft','t']])cash(i,{dec:()=>DEC[k],set:v=>{S.fu[k]=v;if(k==='p'){typedP++;S.fu.pa=false;S.fu.pd=''}derive(k);if(S.fu.ord.includes('q')&&S.fu.ord.includes('t')){S.fu.pa=false;S.fu.pd=''}touch()},leave:()=>box(i,S.fu[k],DEC[k])});
+$('fg').onchange=e=>{S.fu.g=e.target.value;say('');draw();if(S.fu.sid)pricePost(true);else loadPosts(S.fu.g)};
+$('fu').onchange=e=>{S.fu.u=e.target.value;if(S.fu.pa&&live[S.fu.sid]?.p[S.fu.g])usePrice(S.fu.g);else if(S.fu.pa)pricePost();else draw()};
+$('fpg').onclick=e=>{const b=e.target.closest('button');if(b)usePrice(b.dataset.g)};
+$('fpr').onclick=()=>pricePost();
 for(const[i,k]of[['fc','cm']]){$(i).oninput=e=>{S.fu[k]=e.target.value;save()};$(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
 for(const[i,k]of[['fdt','d'],['fh','h']])$(i).onchange=e=>{S.fu[k]=e.target.value||null;draw()};
 // Lista de postos
@@ -638,7 +532,7 @@ $('plist').onclick=e=>{
   const F=S.fu;touch();
   if(b.dataset.own){Object.assign(F,{st:$('pq').value.trim().slice(0,60),sid:null,loc:null});if(F.pa){F.p='';F.pa=false;F.pd='';derive('p')}closePk();return draw()}
   const x=cached(F.g)?.a.find(y=>y[0]===+b.dataset.s);if(!x)return;
-  Object.assign(F,{st:label(x),sid:x[0],loc:x[8]});closePk();draw();pricePost()};
+  Object.assign(F,{st:label(x),sid:x[0],loc:x[8]});closePk();page.scrollTo({top:0});pricePost(true)};
 $('flb').onclick=()=>{
   if(S.fu.loc){S.fu.loc=null;return draw()}
   if(!navigator.geolocation)return say('A localização não está disponível aqui.',true);
@@ -697,7 +591,8 @@ $('rest').onclick=e=>{const t=e.target.closest('button');if(t){openRest(false);s
 $('reset').onclick=()=>{const[a,b]=pair();delete S.own[a+b];delete S.own[b+a];draw()};
 $('upd').onclick=refresh;
 setInterval(()=>{if(stale())refresh()},EVERY);
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)refreshAf();if(stale())refresh()});
+setInterval(()=>freshPrice(29e4),6e4);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){refreshAf();freshPrice(3e4)}if(stale())refresh()});
 window.addEventListener('online',()=>{if(stale())refresh()});
 
 // Com o teclado aberto, a app ocupa só a parte visível do ecrã. Nada aqui corre ao escrever, para o ecrã não saltar.
@@ -775,7 +670,7 @@ if(drop.querySelector){
       move(REST);
       await anim(320,x=>fall(y+(REST/2+4-y)*x,r+(15-r)*x,1-x));
       drop.classList.add('spin');
-      await Promise.all([refresh(),refreshAf(),S.cat==='fuel'?loadPosts(S.fu.g,true).then(()=>S.fu.pa&&pricePost()):0,wait(900)]);
+      await Promise.all([refresh(),refreshAf(),S.cat==='fuel'?(S.fu.sid?pricePost():loadPosts(S.fu.g,true)):0,wait(900)]);
       drop.classList.remove('spin');
       move(0);
       await anim(260,x=>fall((REST/2+4)*(1-x)-15*x,15*(1-x*.6),0))}
@@ -786,6 +681,6 @@ if(drop.querySelector){
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
-open(false);note();refresh();refreshAf();if(S.cat==='fuel')loadPosts(S.fu.g);
+open(false);note();refresh();refreshAf();if(S.cat==='fuel'&&!S.fu.sid)loadPosts(S.fu.g);
 }
 </script></body></html>
