@@ -603,7 +603,7 @@ function drawPk(note){
   let a=d.a.filter(x=>w.every(k=>x[9].includes(k))).map(x=>[x,here&&x[8]?km2(here,x[8]):Infinity]);
   a.sort(near?(x,y)=>x[1]-y[1]||x[0][6]-y[0][6]:(x,y)=>x[0][6]-y[0][6]||x[1]-y[1]);
   const t=new Date(d.t);
-  $('pst').textContent=note||`${fix(a.length,0)} ${a.length===1?'posto':'postos'} · ${(GAS.find(z=>z[0]===g)||['',''])[1]} · Fonte: DGEG, ${t.toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+  $('pst').textContent=note||(S.po==='near'&&!here?'A obter a localização… Para já, do mais barato ao mais caro.':'')||`${fix(a.length,0)} ${a.length===1?'posto':'postos'} · ${(GAS.find(z=>z[0]===g)||['',''])[1]} · Fonte: DGEG, ${t.toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
   $('plist').innerHTML=a.slice(0,shown).map(([x,k])=>`<button type="button" class="ps" data-s="${+x[0]}"><span>${esc(x[1])}<small>${esc([x[4],x[3]].filter(Boolean).join(', '))}</small></span><b>${fix(x[6],3)} €<small>${k<Infinity?fix(k,1)+' km':esc(x[7].split('-').reverse().join('/'))}</small></b></button>`).join('')+(a.length>shown?'<button type="button" class="link" data-more="1">Mostrar mais</button>':'')+own+(a.length?'':'<p class="note">Na Madeira e nos Açores, escreve o nome do posto.</p>')}
 const locate=()=>{
   if(!navigator.geolocation){S.po='cheap';return drawPk('A localização não está disponível. A mostrar os mais baratos.')}
