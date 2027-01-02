@@ -82,6 +82,20 @@ main{flex:1;min-height:0;overflow-y:auto;padding:20px max(20px,env(safe-area-ins
 #fmsg{margin:10px 0 0;font-size:15px;min-height:24px;color:var(--soft)}
 #fmsg.bad{color:light-dark(#b3261e,#ff9c94)}
 #fuel .note{margin:10px 0 0;font-size:14px;color:var(--soft)}
+#fsb{flex:1;min-height:54px;padding:0;border:0;background:none;text-align:end;color:var(--blue);font-size:16px;overflow-wrap:anywhere}
+#pk{position:absolute;inset:0;z-index:5;display:flex;flex-direction:column;background:var(--bg);padding:env(safe-area-inset-top,0px) max(20px,env(safe-area-inset-right,0px),calc(50% - 300px)) 0 max(20px,env(safe-area-inset-left,0px),calc(50% - 300px))}
+#pk .top{display:flex;align-items:center;justify-content:space-between;min-height:56px}
+#pk h2{margin:0}
+#pq{flex:none;font-size:17px}
+#pk .ord{flex:none;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:4px;margin:10px 0 0;border-radius:14px;background:var(--box)}
+#pk .ord button{min-height:44px;border:0;border-radius:10px;background:none;font-weight:600}
+#pk .ord [aria-pressed=true]{background:var(--field);color:#fff}
+#pst{flex:none;margin:8px 0;font-size:14px;color:var(--soft)}
+#plist{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:none;padding-bottom:calc(20px + env(safe-area-inset-bottom,0px))}
+#plist .ps{display:flex;justify-content:space-between;gap:12px;width:100%;min-height:60px;padding:10px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
+#plist small{display:block;font-size:14px;color:var(--soft)}
+#plist b{flex:none;text-align:end;font-size:18px;font-variant-numeric:tabular-nums}
+#plist b small{font-weight:400}
 #fhist .rec{display:flex;justify-content:space-between;gap:12px;width:100%;padding:12px 0;border:0;border-bottom:1px solid var(--line);background:none;text-align:start}
 #fhist small{display:block;font-size:14px;color:var(--soft)}
 #fhist .more{display:flex;flex-wrap:wrap;gap:4px 18px;padding:4px 0 8px;border-bottom:1px solid var(--line)}
@@ -159,12 +173,13 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <div><label for="ft">Valor total</label><input id="ft" type="text" inputmode="numeric" autocomplete="off" enterkeyhint="done" placeholder="0,00"><span>€</span></div>
 </div>
 <div class="rows">
-<div><label for="fs">Posto</label><input id="fs" type="text" autocomplete="off" enterkeyhint="done" maxlength="60" placeholder="Nome do posto" list="fsl"><datalist id="fsl"></datalist></div>
-<div><span id="floc" style="flex:1;color:var(--ink)"></span><button id="flb" class="link" type="button"></button></div>
+<div><span style="color:var(--ink)">Posto</span><button id="fsb" type="button"></button></div>
+<div id="flr"><span id="floc" style="flex:1;color:var(--ink)"></span><button id="flb" class="link" type="button"></button></div>
 <div><label for="fc">Comentário</label><input id="fc" type="text" autocomplete="off" enterkeyhint="done" maxlength="200" placeholder="Opcional"></div>
 <div><label for="fdt">Data</label><input id="fdt" type="date"></div>
 <div><label for="fh">Hora</label><input id="fh" type="time"></div>
 </div>
+<p class="note" id="fsrc" style="margin:-6px 0 14px"></p>
 <button id="fsave" type="button">Guardar</button>
 <p id="fmsg" role="status"></p><button id="fundo" class="link" type="button" hidden></button>
 <div class="fin"><h2>Resumo</h2><p><span>Distância desde o último</span><b id="f1"></b></p><p><span>Consumo</span><b id="f2"></b></p><p><span>Custo por 100 km</span><b id="f3"></b></p></div>
@@ -209,6 +224,13 @@ input,select{width:100%;height:52px;border:1px solid var(--line);border-radius:1
 <button id="others" type="button" aria-expanded="false" aria-controls="rest"><span id="otherst"></span><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m6 9 6 6 6-6"/></svg></button>
 <div id="rest" hidden></div></section>
 </main>
+<section id="pk" role="dialog" aria-modal="true" aria-labelledby="pkt" hidden>
+<div class="top"><h2 id="pkt">Escolher posto</h2><button id="pkx" class="link" type="button">Fechar</button></div>
+<input id="pq" type="search" autocomplete="off" enterkeyhint="search" aria-label="Procurar posto" placeholder="Nome, marca, localidade ou morada">
+<div class="ord" role="group" aria-label="Ordenar"><button type="button" id="o1" data-o="near">Mais perto</button><button type="button" id="o2" data-o="cheap">Mais barato</button></div>
+<p id="pst" role="status"></p>
+<div id="plist"></div>
+</section>
 
 <script>
 {
@@ -237,8 +259,8 @@ const C=[
 ].map(([id,name,a,b,u])=>({id,name,a,b,u}));
 
 const KEY='conversor-v1';
-let S={cat:'moeda',val:'100',pairs:{},own:{},pc:{m:'of',a:'20',b:'50'},iv:{m:'add',v:'100'},af:{v:'1000',q:20},fu:{}};
-const FUEL0={km:'',g:'g95',q:'',u:'l',p:'',t:'',ord:[],st:'',cm:'',d:null,h:null,loc:null,id:null};
+let S={cat:'moeda',val:'100',pairs:{},own:{},pc:{m:'of',a:'20',b:'50'},po:'near',iv:{m:'add',v:'100'},af:{v:'1000',q:20},fu:{}};
+const FUEL0={km:'',g:'g95',q:'',u:'l',p:'',t:'',ord:[],st:'',cm:'',d:null,h:null,loc:null,id:null,sid:null,pa:false,pd:''};
 // Certificados de Aforro, Série F. A taxa de cada mês vem do ficheiro aforro.json; esta é a de reserva.
 const AF={taxa:2.5,mes:'2026-12',max:2.5,irs:28};
 // Prémio de permanência: [do ano, ao ano, pontos percentuais]
@@ -420,12 +442,12 @@ function drawAf(){
   save()}
 
 // Combustível: preço, quantidade e total completam-se entre si; os registos ficam neste telemóvel.
-const GAS=[['g95','Gasolina simples 95'],['g95e','Gasolina especial 95'],['g98','Gasolina 98'],['d','Gasóleo simples'],['de','Gasóleo especial'],['gpl','GPL Auto']];
+const GAS=[['g95','Gasolina simples 95'],['g95e','Gasolina especial 95'],['g98','Gasolina 98'],['g98e','Gasolina especial 98'],['d','Gasóleo simples'],['de','Gasóleo especial'],['gpl','GPL Auto']];
 const VOL=[['l','Litros','L',1],['us','Galões (EUA)','gal',3.785411784],['uk','Galões (RU)','gal',4.54609]];
 const RK='conversor-abastecimentos';
 let recs=[],undo=null,sel=null;
 const readRecs=()=>{try{const a=JSON.parse(localStorage.getItem(RK));recs=Array.isArray(a)?a.filter(x=>x&&x.id&&x.km>0&&x.l>0&&x.t>=0&&x.dt):[]}catch{recs=[]}};
-const keepRecs=a=>{try{localStorage.setItem(RK,JSON.stringify(a));recs=a;return true}catch{return false}};
+const keepRecs=a=>{for(const last of[0,1])try{localStorage.setItem(RK,JSON.stringify(a));recs=a;return true}catch{if(!last)dropPosts()}return false};
 readRecs();
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';');
 const dot=(n,d)=>n>0&&isFinite(n)?n.toFixed(d).replace('.',','):'';
@@ -433,6 +455,43 @@ const fix=(n,d)=>nf({minimumFractionDigits:d,maximumFractionDigits:d}).format(n)
 const two=n=>String(n).padStart(2,'0');
 const stamp=()=>{const n=new Date();return[`${n.getFullYear()}-${two(n.getMonth()+1)}-${two(n.getDate())}`,`${two(n.getHours())}:${two(n.getMinutes())}`]};
 const before=(km,id)=>recs.filter(x=>x.id!==id&&x.km<km).sort((a,b)=>b.km-a.km)[0];
+// Postos e preços oficiais da DGEG (Portugal continental), por tipo de combustível.
+const DGEG='https://precoscombustiveis.dgeg.gov.pt/api/PrecoComb/PesquisarPostos?idMarca=&idTipoPosto=&idDistrito=&idsMunicipios=&qtdPorPagina=6000&pagina=1&idsTiposComb=';
+const TIPO={g95:3201,g95e:3205,g98:3400,g98e:3405,d:2101,de:2105,gpl:1120},PKEY='conversor-postos-',FRESH=2*36e5;
+const posts={},loading={};
+const fold=s=>String(s).normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+const index=d=>{d.a.forEach(x=>x[9]=fold([x[1],x[2],x[3],x[4],x[5]].join(' ')));return d};
+const cached=g=>{
+  if(posts[g])return posts[g];
+  try{const d=JSON.parse(localStorage.getItem(PKEY+g));if(d?.t&&Array.isArray(d.a)&&d.a.length)return posts[g]=index(d)}catch{}};
+const dropPosts=keep=>{try{Object.keys(localStorage).filter(k=>k.startsWith(PKEY)&&k!==PKEY+keep).forEach(k=>localStorage.removeItem(k))}catch{}};
+// Cada posto: [id, nome, marca, concelho, morada, código postal e localidade, preço, data, [lat, lng], texto de pesquisa]
+function loadPosts(g,force){
+  const old=cached(g);
+  if(old&&!force&&Date.now()-old.t<FRESH)return Promise.resolve(old);
+  return loading[g]??=(async()=>{
+    const ctl=new AbortController(),k=setTimeout(()=>ctl.abort(),30000);
+    try{
+      const q=await fetch(DGEG+TIPO[g],{signal:ctl.signal});if(!q.ok)throw 0;
+      const j=await q.json(),a=[];
+      for(const x of j.resultado||[]){
+        const n=parse(String(x.Preco).replace('€',''));
+        if(n>0&&n<20&&x.Id&&x.Nome)a.push([x.Id,String(x.Nome).trim(),String(x.Marca||''),String(x.Municipio||''),String(x.Morada||''),`${x.CodPostal||''} ${x.Localidade||''}`.trim(),n,String(x.DataAtualizacao||'').slice(0,10),x.Latitude&&x.Longitude?[+x.Latitude,+x.Longitude]:null])}
+      if(!a.length)throw 0;
+      const d={t:Date.now(),a};
+      dropPosts(g);try{localStorage.setItem(PKEY+g,JSON.stringify(d))}catch{}
+      return posts[g]=index(d)
+    }catch{return null}finally{clearTimeout(k);delete loading[g]}})()}
+const perUnit=n=>n*(VOL.find(x=>x[0]===S.fu.u)||VOL[0])[3];
+// Preço do posto escolhido; não mexe no preço se já escreveste a quantidade e o total.
+async function pricePost(){
+  const F=S.fu,g=F.g;if(!F.sid)return;
+  const d=await loadPosts(g);if(S.fu!==F||F.g!==g||!F.sid)return;
+  const x=d?.a.find(y=>y[0]===F.sid),typed=F.ord.includes('q')&&F.ord.includes('t')&&parse(F.q)>0&&parse(F.t)>0;
+  if(typed||(F.ord.includes('p')&&!F.pa&&parse(F.p)>0))return draw();
+  if(x){F.p=dot(perUnit(x[6]),3);F.pa=true;F.pd=x[7];derive('p')}
+  else{if(F.pa){F.p='';F.pa=false;F.pd='';derive('p')}say(d?'Este posto não tem preço para este combustível.':'Não foi possível carregar os preços. Podes escrever o preço.',true)}
+  draw()}
 // Dos três valores, conta os dois últimos que foram escritos e calcula o que falta.
 const DEC={q:2,p:3,t:2};
 function derive(k){
@@ -450,13 +509,15 @@ function drawFuel(){
   const top=recs.reduce((m,x)=>Math.max(m,x.id===F.id?0:x.km),0);
   $('fk').placeholder=fix(top,0);
   $('fg').value=F.g;$('fu').value=v[0];$('fpu').textContent=`€ por ${v[2]}`;
-  plain('fs',F.st);plain('fc',F.cm);plain('fdt',F.d||now[0]);plain('fh',F.h||now[1]);
+  $('fsb').textContent=F.st||'Selecionar posto';$('flr').hidden=!!F.sid;
+  const day=F.pd?F.pd.split('-').reverse().join('/'):'';
+  $('fsrc').textContent=F.pa&&F.p?`Preço comunicado à DGEG em ${day}. Confirma-o na bomba.`:'';$('fsrc').hidden=!(F.pa&&F.p);
+  plain('fc',F.cm);plain('fdt',F.d||now[0]);plain('fh',F.h||now[1]);
   $('floc').textContent=F.loc?'Localização guardada':'Localização';$('flb').textContent=F.loc?'Remover':'Usar a atual';
   $('fsave').textContent=F.id?'Guardar alterações':'Guardar';
   const ok=q>0&&t>0,prev=before(km,F.id),dist=km&&prev?km-prev.km:0,use=dist&&q?q*v[3]/dist*100:0;
   show(ok?`${fix(q,2)} ${v[2]} × ${fix(p,3)} € =`:'Escreve dois dos três valores',ok?fix(t,2)+' €':'—',use?`Consumo: ${fix(use,1)} l/100 km`:'');
   $('f1').textContent=dist?fix(dist,0)+' km':'—';$('f2').textContent=use?fix(use,1)+' l/100 km':'—';$('f3').textContent=dist&&t?fix(t/dist*100,2)+' €':'—';
-  $('fsl').innerHTML=[...new Set(recs.map(x=>x.st).filter(Boolean))].map(s=>`<option value="${esc(s)}">`).join('');
   $('fht').textContent=$('fhist').hidden?(recs.length?`Ver ${recs.length}`:'Nenhum'):'Fechar';
   drawRecs();save()}
 function drawRecs(){
@@ -520,17 +581,50 @@ const start=d=>{load(d);$('val').value=S.val;$('pa').value=S.pc.a;$('pb').value=
 $('pm').innerHTML=P.map(q=>`<option value="${q[0]}">${q[1]}</option>`).join('');
 
 $('pick').onclick=()=>open($('cats').hidden);
-$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(stale())refresh()}};
+$('cats').onclick=e=>{const i=e.target.dataset.c;if(i){S.cat=i;open(false);openRest(false);$('pick').focus({preventScroll:true});units();draw();if(i==='afo')refreshAf();if(i==='fuel')loadPosts(S.fu.g);if(stale())refresh()}};
 $('im').onclick=e=>{const m=e.target.dataset.m;if(m){S.iv.m=m;draw()}};
 $('fg').innerHTML=GAS.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
 $('fu').innerHTML=VOL.map(g=>`<option value="${g[0]}">${g[1]}</option>`).join('');
 const touch=()=>{say('');offer('',null)};
 cash('fk',{dec:()=>0,set:v=>{S.fu.km=v;touch()},leave:()=>box('fk',S.fu.km,0)});
-for(const[i,k]of[['fq','q'],['fp','p'],['ft','t']])cash(i,{dec:()=>DEC[k],set:v=>{S.fu[k]=v;derive(k);touch()},leave:()=>box(i,S.fu[k],DEC[k])});
-$('fg').onchange=e=>{S.fu.g=e.target.value;draw()};
-$('fu').onchange=e=>{S.fu.u=e.target.value;draw()};
-for(const[i,k]of[['fs','st'],['fc','cm']]){$(i).oninput=e=>{S.fu[k]=e.target.value;save()};$(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
+for(const[i,k]of[['fq','q'],['fp','p'],['ft','t']])cash(i,{dec:()=>DEC[k],set:v=>{S.fu[k]=v;if(k==='p'){S.fu.pa=false;S.fu.pd=''}derive(k);if(S.fu.ord.includes('q')&&S.fu.ord.includes('t')){S.fu.pa=false;S.fu.pd=''}touch()},leave:()=>box(i,S.fu[k],DEC[k])});
+$('fg').onchange=e=>{S.fu.g=e.target.value;say('');draw();if(S.fu.sid)pricePost();else loadPosts(S.fu.g)};
+$('fu').onchange=e=>{S.fu.u=e.target.value;draw();if(S.fu.pa)pricePost()};
+for(const[i,k]of[['fc','cm']]){$(i).oninput=e=>{S.fu[k]=e.target.value;save()};$(i).onkeydown=e=>{if(e.key==='Enter')e.target.blur()}}
 for(const[i,k]of[['fdt','d'],['fh','h']])$(i).onchange=e=>{S.fu[k]=e.target.value||null;draw()};
+// Lista de postos
+let here=null,shown=40;
+const km2=(a,b)=>{const q=Math.PI/180,x=Math.sin((b[0]-a[0])*q/2)**2+Math.cos(a[0]*q)*Math.cos(b[0]*q)*Math.sin((b[1]-a[1])*q/2)**2;return 12742*Math.asin(Math.sqrt(x))};
+function drawPk(note){
+  const g=S.fu.g,d=cached(g),near=S.po==='near'&&here,txt=$('pq').value.trim(),w=fold(txt).split(/\s+/).filter(Boolean);
+  $('o1').setAttribute('aria-pressed',S.po==='near');$('o2').setAttribute('aria-pressed',S.po!=='near');
+  const own=txt?`<button type="button" class="ps" data-own="1"><span>Usar “${esc(txt)}”<small>Escrever o preço à mão</small></span></button>`:'';
+  if(!d){$('pst').textContent=note||'A carregar os postos…';$('plist').innerHTML=(note?'<button type="button" class="link" data-again="1">Tentar de novo</button>':'')+own;return}
+  let a=d.a.filter(x=>w.every(k=>x[9].includes(k))).map(x=>[x,here&&x[8]?km2(here,x[8]):Infinity]);
+  a.sort(near?(x,y)=>x[1]-y[1]||x[0][6]-y[0][6]:(x,y)=>x[0][6]-y[0][6]||x[1]-y[1]);
+  const t=new Date(d.t);
+  $('pst').textContent=note||`${fix(a.length,0)} ${a.length===1?'posto':'postos'} · ${(GAS.find(z=>z[0]===g)||['',''])[1]} · Fonte: DGEG, ${t.toLocaleString('pt-PT',{day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit'})}`;
+  $('plist').innerHTML=a.slice(0,shown).map(([x,k])=>`<button type="button" class="ps" data-s="${+x[0]}"><span>${esc(x[1])}<small>${esc([x[4],x[3]].filter(Boolean).join(', '))}</small></span><b>${fix(x[6],3)} €<small>${k<Infinity?fix(k,1)+' km':esc(x[7].split('-').reverse().join('/'))}</small></b></button>`).join('')+(a.length>shown?'<button type="button" class="link" data-more="1">Mostrar mais</button>':'')+own+(a.length?'':'<p class="note">Na Madeira e nos Açores, escreve o nome do posto.</p>')}
+const locate=()=>{
+  if(!navigator.geolocation){S.po='cheap';return drawPk('A localização não está disponível. A mostrar os mais baratos.')}
+  if(!here)$('pst').textContent='A obter a localização…';
+  navigator.geolocation.getCurrentPosition(g=>{here=[g.coords.latitude,g.coords.longitude];drawPk()},()=>{if(!here){S.po='cheap';drawPk('Sem acesso à localização. A mostrar os mais baratos.')}},{enableHighAccuracy:true,timeout:12000,maximumAge:60000})};
+const fillPk=async force=>{const g=S.fu.g,d=await loadPosts(g,force);if(!$('pk').hidden&&S.fu.g===g)drawPk(d||cached(g)?'':'Não foi possível carregar os postos.')};
+const closePk=()=>{$('pk').hidden=true;page.inert=false;$('fsb').focus({preventScroll:true})};
+$('fsb').onclick=()=>{$('pk').hidden=false;page.inert=true;shown=40;$('pq').value='';drawPk();$('plist').scrollTop=0;fillPk();if(S.po==='near')locate()};
+$('pkx').onclick=closePk;
+$('pk').onkeydown=e=>{if(e.key==='Escape')closePk()};
+$('pq').oninput=()=>{shown=40;drawPk();$('plist').scrollTop=0};
+$('pq').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+$('pk').querySelector?.('.ord')?.addEventListener('click',e=>{const o=e.target.dataset.o;if(!o)return;S.po=o;shown=40;drawPk();$('plist').scrollTop=0;save();if(o==='near')locate()});
+$('plist').onclick=e=>{
+  const b=e.target.closest('button');if(!b)return;
+  if(b.dataset.more){shown+=40;return drawPk()}
+  if(b.dataset.again){drawPk();return fillPk(true)}
+  const F=S.fu;touch();
+  if(b.dataset.own){Object.assign(F,{st:$('pq').value.trim().slice(0,60),sid:null,loc:null});if(F.pa){F.p='';F.pa=false;F.pd='';derive('p')}closePk();return draw()}
+  const x=cached(F.g)?.a.find(y=>y[0]===+b.dataset.s);if(!x)return;
+  Object.assign(F,{st:x[1],sid:x[0],loc:x[8]});closePk();draw();pricePost()};
 $('flb').onclick=()=>{
   if(S.fu.loc){S.fu.loc=null;return draw()}
   if(!navigator.geolocation)return say('A localização não está disponível aqui.',true);
@@ -544,7 +638,7 @@ $('fsave').onclick=()=>{
   if(recs.some(x=>x.id!==F.id&&x.km===km))return say('Já tens um abastecimento com esta quilometragem.',true);
   const dt=`${F.d||now[0]}T${F.h||now[1]}`;
   if(recs.some(x=>x.id!==F.id&&(x.dt<dt&&x.km>km||x.dt>dt&&x.km<km)))return say('A quilometragem não bate certo com a data dos outros abastecimentos.',true);
-  const old=recs,x={id:F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),km,g:F.g,l:q*v[3],q,u:v[0],t,st:F.st.trim(),cm:F.cm.trim(),dt,loc:F.loc};
+  const old=recs,x={id:F.id||Date.now().toString(36)+Math.random().toString(36).slice(2,6),km,g:F.g,l:q*v[3],q,u:v[0],t,st:F.st.trim(),sid:F.sid,cm:F.cm.trim(),dt,loc:F.loc};
   if(!keepRecs([...recs.filter(y=>y.id!==x.id),x]))return say('Não foi possível guardar neste telemóvel.',true);
   const edit=!!F.id;S.fu={...FUEL0,g:F.g,u:F.u};
   offer('Anular',()=>{if(keepRecs(old)){S.fu=F;say('')}});
@@ -557,7 +651,7 @@ $('fhist').onclick=e=>{
   if(r)sel=sel===r?null:r;
   if(ed){
     const y=recs.find(z=>z.id===ed),w=VOL.find(z=>z[0]===y.u)||VOL[0];
-    S.fu={...FUEL0,id:y.id,km:String(y.km),g:y.g,u:w[0],q:dot(y.q,2),t:dot(y.t,2),p:dot(y.t/y.q,3),ord:['q','t'],st:y.st,cm:y.cm,d:y.dt.slice(0,10),h:y.dt.slice(11),loc:y.loc};
+    S.fu={...FUEL0,id:y.id,km:String(y.km),g:y.g,u:w[0],q:dot(y.q,2),t:dot(y.t,2),p:dot(y.t/y.q,3),ord:['q','t'],st:y.st,cm:y.cm,d:y.dt.slice(0,10),h:y.dt.slice(11),loc:y.loc,sid:y.sid||null};
     sel=null;say('A editar este abastecimento.');offer('Cancelar edição',()=>{S.fu={...FUEL0,g:y.g,u:y.u};say('')});page.scrollTo({top:0})}
   if(del){
     const old=recs;
@@ -604,7 +698,7 @@ if(vv){
   const reveal=()=>{
     fit();
     const e=document.activeElement;
-    if(small.matches||!e?.matches?.('input[type=text]'))return;
+    if(small.matches||!$('pk').hidden||!e?.matches?.('input[type=text]'))return;
     const b=e.getBoundingClientRect(),m=page.getBoundingClientRect();
     if(b.top<m.top+8||b.bottom>m.bottom-8)page.scrollTop+=b.top-m.top-34};
   vv.addEventListener('resize',reveal);
@@ -639,10 +733,10 @@ if(drop.querySelector){
   const move=p=>{page.style.transform=p?`translateY(${p}px)`:''};
   let x0=0,y0=0,ready=false,on=false,run=false,p=0;
   document.addEventListener('touchstart',e=>{
-    ready=!run&&!small.matches&&e.touches.length===1&&page.scrollTop<=0;on=false;armed=false;p=0;
+    ready=!run&&!small.matches&&$('pk').hidden&&e.touches.length===1&&page.scrollTop<=0;on=false;armed=false;p=0;
     x0=e.touches[0].clientX;y0=e.touches[0].clientY},{passive:true});
   document.addEventListener('touchmove',e=>{
-    if(small.matches)return;
+    if(small.matches||!$('pk').hidden)return;
     const dx=e.touches[0].clientX-x0,dy=e.touches[0].clientY-y0;
     // Durante a atualização, puxar de novo não faz nada: sem isto, o efeito elástico do iPhone arrastava o cabeçalho.
     if(!ready||run){
@@ -667,7 +761,7 @@ if(drop.querySelector){
       move(REST);
       await anim(320,x=>fall(y+(REST/2+4-y)*x,r+(15-r)*x,1-x));
       drop.classList.add('spin');
-      await Promise.all([refresh(),refreshAf(),wait(900)]);
+      await Promise.all([refresh(),refreshAf(),S.cat==='fuel'?loadPosts(S.fu.g,true).then(()=>S.fu.pa&&pricePost()):0,wait(900)]);
       drop.classList.remove('spin');
       move(0);
       await anim(260,x=>fall((REST/2+4)*(1-x)-15*x,15*(1-x*.6),0))}
@@ -678,6 +772,6 @@ if(drop.querySelector){
 const hot=window.claude?.hot;
 hot?.snapshot?.(()=>S);
 hot?.ready?hot.ready(start):start(hot?.data);
-open(false);note();refresh();refreshAf();
+open(false);note();refresh();refreshAf();if(S.cat==='fuel')loadPosts(S.fu.g);
 }
 </script></body></html>
